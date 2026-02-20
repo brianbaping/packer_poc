@@ -1,0 +1,8 @@
+{
+  "forgeVersion": "1.0.0",
+  "projectName": "packer",
+  "source": {
+    "path": "/home/brianba/projects/poc/is-packer-poc",
+    "readonly": true
+  }
+}

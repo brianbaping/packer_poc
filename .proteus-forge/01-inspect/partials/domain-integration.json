@@ -1,0 +1,40 @@
+{
+  "domainId": "domain-integration",
+  "specialist": "integration-inspector",
+  "generatedAt": "2026-02-20T19:10:00Z",
+  "features": [
+    {"id": "feat-800", "name": "Firebase Cloud Messaging (FCM) Push Notifications", "description": "FCM integration for sending push notifications via Google OAuth 2.0 with topic and token support", "category": "integration", "sourceFiles": ["server/services/fcm-token.service.js", "server/services/notification.service.js"], "dependencies": [], "dependents": ["feat-801"], "complexity": "medium", "pocQuality": "functional", "notes": "Project ID: packing-app-b4806 (hardcoded). OAuth 2.0 token via RS256 JWT. 55-min cache. Topic or device token targeting. Android priority settings."},
+    {"id": "feat-801", "name": "FCM Token Caching", "description": "In-memory JWT token caching with expiry management for FCM authentication", "category": "integration", "sourceFiles": ["server/services/fcm-token.service.js"], "dependencies": ["feat-800"], "dependents": [], "complexity": "low", "pocQuality": "solid", "notes": "Caches 1-hour tokens for 55 minutes. Automatic refresh on expiry. Single cache entry per service. No persistent storage."},
+    {"id": "feat-802", "name": "Azure AD OAuth 2.0 Token Service", "description": "OAuth 2.0 client credentials flow for authenticating external API requests to Azure-protected services", "category": "integration", "sourceFiles": ["server/services/azure-ad-token.service.js"], "dependencies": [], "dependents": ["feat-803"], "complexity": "medium", "pocQuality": "solid", "notes": "Configurable: AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT, AZURE_SCOPE. Token cached with 5-min buffer. Automatic refresh."},
+    {"id": "feat-803", "name": "Azure AD Token Caching", "description": "In-memory Azure AD access token caching with configurable expiry buffer (5 minutes)", "category": "integration", "sourceFiles": ["server/services/azure-ad-token.service.js"], "dependencies": ["feat-802"], "dependents": [], "complexity": "low", "pocQuality": "solid", "notes": "Uses server response expires_in. Refreshes if < 5 min remaining. Prevents token expiry race conditions. Single cache entry."},
+    {"id": "feat-804", "name": "External API Proxy (MES/Manufacturing Systems)", "description": "HTTPS proxy for forwarding requests to Azure-protected manufacturing systems via /api/services/* endpoint", "category": "integration", "sourceFiles": ["server/routes/proxy.routes.js"], "dependencies": ["feat-802"], "dependents": [], "complexity": "medium", "pocQuality": "functional", "notes": "Proxies: GET, POST, PUT, DELETE. Adds Bearer token and subscription key headers. Maintains request/response bodies. 502 on proxy failure."},
+    {"id": "feat-805", "name": "API Response Proxying", "description": "Transparent forwarding of external API responses including headers, status codes, and body content", "category": "integration", "sourceFiles": ["server/routes/proxy.routes.js"], "dependencies": ["feat-804"], "dependents": [], "complexity": "low", "pocQuality": "solid", "notes": "Preserves: HTTP status, Content-Type header, response body. Handles JSON and binary. Streams large responses."},
+    {"id": "feat-806", "name": "Error Report Endpoint (/report-issue)", "description": "Client error logging endpoint with optional FCM notification and console logging", "category": "integration", "sourceFiles": ["server/routes/proxy.routes.js", "server/services/notification.service.js"], "dependencies": ["feat-800"], "dependents": [], "complexity": "low", "pocQuality": "functional", "notes": "POST /report-issue. Logs to console. Optional FCM notification. Graceful failure if FCM unavailable."},
+    {"id": "feat-807", "name": "Service Account Credential Management", "description": "File-based Firebase service account credentials with key loading and fallback handling", "category": "security", "sourceFiles": ["server/server.js", "server/services/fcm-token.service.js"], "dependencies": [], "dependents": ["feat-800"], "complexity": "low", "pocQuality": "prototype", "notes": "Loads from firebase-admin-key.json. Logs warning if missing. No encryption. File-based storage only."},
+    {"id": "feat-808", "name": "Environment-based Azure Configuration", "description": "Azure AD credentials stored in environment variables with fallback to Azure App Configuration", "category": "integration", "sourceFiles": ["server/services/azure-ad-token.service.js", "server/config/app-config.js"], "dependencies": [], "dependents": ["feat-802", "feat-804"], "complexity": "low", "pocQuality": "prototype", "notes": "Env vars: AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT, AZURE_SCOPE. Fallback to AppConfig. No encryption."},
+    {"id": "feat-809", "name": "Health Check Endpoint", "description": "Kubernetes-compatible health endpoints reporting service availability and integration status", "category": "infrastructure", "sourceFiles": ["server/routes/health.routes.js"], "dependencies": [], "dependents": [], "complexity": "low", "pocQuality": "solid", "notes": "Routes: /health, /health/ready, /health/live. Reports: DB status, service account availability, FCM topic configured."},
+    {"id": "feat-810", "name": "Rate Limiting on Integration Endpoints", "description": "IP-based rate limiting protecting sensitive integration endpoints from abuse", "category": "security", "sourceFiles": ["server/middleware/rate-limit.js"], "dependencies": [], "dependents": [], "complexity": "low", "pocQuality": "solid", "notes": "Auth: 5/15min. User creation: 10/hour. General: 100/15min. Disabled in test env. Skipped for /api/services/* proxy."}
+  ],
+  "patterns": {
+    "oauth_pattern": "Standard OAuth 2.0 client credentials grant. JWT creation (FCM). Token caching with expiry management.",
+    "proxy_pattern": "Transparent HTTP proxy. Header injection (Bearer, subscription key). Response proxying.",
+    "credential_management": "Mixed: Files (Firebase) + Environment (Azure). No encryption. No rotation mechanism.",
+    "error_handling": "Graceful fallback for missing integrations. Console logging. Non-blocking notification failures.",
+    "health_monitoring": "Integration status reported via health endpoints. Useful for Kubernetes probes."
+  },
+  "crossDomainDependencies": [
+    {"from": "domain-integration", "to": "domain-backend", "reason": "Integration services and proxy routes part of backend API."},
+    {"from": "domain-integration", "to": "domain-packer-app", "reason": "Packer app calls proxied manufacturing APIs for picklist, tote, and label operations."},
+    {"from": "domain-integration", "to": "domain-devops", "reason": "Azure integration requires cloud credentials and service principal authentication."}
+  ],
+  "risks": [
+    "SECURITY: No request timeout configured - external API hang could block indefinitely",
+    "SECURITY: Credentials in environment variables - no encryption or key rotation",
+    "SECURITY: FCM project ID hardcoded in source - exposed in version control",
+    "SECURITY: Proxy endpoint open to all - rate limiting skipped for /api/services/*",
+    "RELIABILITY: No retry logic - single failure on external API = client error",
+    "RELIABILITY: No circuit breaker - cascading failures not prevented",
+    "OBSERVABILITY: No request/response logging for external APIs - debugging difficult",
+    "PERFORMANCE: Synchronous proxy operations block request handling"
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "domainId": "domain-realtime",
+  "specialist": "realtime-inspector",
+  "generatedAt": "2026-02-20T18:35:00Z",
+  "features": [
+    {
+      "id": "feat-100",
+      "name": "Station Registration & Authentication",
+      "description": "WebSocket event handler for packer login with duplicate prevention and user authentication via userService.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-001"],
+      "dependents": ["feat-101", "feat-106"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "register-station event validates user via UserService. Checks for existing packer logins. Creates database session and broadcasts station-update event."
+    },
+    {
+      "id": "feat-101",
+      "name": "Station Status Updates & Metrics",
+      "description": "Real-time broadcast of station metrics including items packed, boxes packed, picklists loaded, and calculated items-per-minute throughput.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-100"],
+      "dependents": ["feat-106"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "station-status event updates 14+ metrics in Map. Calculates itemsPerMin throughput. Logs status changes asynchronously. Broadcasts full station array to all clients."
+    },
+    {
+      "id": "feat-102",
+      "name": "Help Request System",
+      "description": "Packer-to-supervisor help request workflow with request broadcast and supervisor-initiated clear operation.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-100"],
+      "dependents": ["feat-105"],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "request-help sets needsHelp=true and status='help'. Broadcasts help-request event. clear-help resets status. No persistence for help requests."
+    },
+    {
+      "id": "feat-103",
+      "name": "Maintenance Mode",
+      "description": "Station maintenance status toggle with database persistence and real-time broadcast.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-100"],
+      "dependents": ["feat-106"],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "maintenance event toggles maintenance flag. Updates database session record. Broadcasts station-update with new maintenance status."
+    },
+    {
+      "id": "feat-104",
+      "name": "Out-of-Work Status",
+      "description": "Station equipment status toggle for out-of-work scenarios with database persistence and broadcasts.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-100"],
+      "dependents": ["feat-106"],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "out-of-work event toggles outOfWork flag. Updates database. Broadcasts station-update with new status."
+    },
+    {
+      "id": "feat-105",
+      "name": "Supervisor Messaging",
+      "description": "Targeted message delivery from supervisors to specific packers with message acknowledgment support.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-100"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "supervisor-message event looks up target packer by username. Emits message to specific socket. acknowledge-message confirms receipt. Messages not persisted."
+    },
+    {
+      "id": "feat-106",
+      "name": "Real-time Dashboard Updates",
+      "description": "Broadcast of full station array to all connected clients on any state change for supervisor dashboard synchronization.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-101", "feat-103", "feat-104"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "functional",
+      "notes": "station-update event broadcasts Array.from(stationData.values()) to all clients. Sent on any station metric/status change. May cause O(n²) scaling."
+    },
+    {
+      "id": "feat-107",
+      "name": "WebSocket Connection Lifecycle",
+      "description": "Socket.IO connection and disconnection event handling with cleanup and session termination.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": [],
+      "dependents": ["feat-100"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "connection event triggers handler registration. disconnect event closes session, removes from stationData Map. Logs logout time."
+    },
+    {
+      "id": "feat-108",
+      "name": "Session Lifecycle Management",
+      "description": "Creation, tracking, and closure of packer sessions with async database operations for activity snapshots and status logs.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-100", "feat-107"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "functional",
+      "notes": "Creates session in database on register-station. Closes session on disconnect. Creates activity snapshots and status logs asynchronously (not awaited)."
+    },
+    {
+      "id": "feat-109",
+      "name": "State Query Endpoints",
+      "description": "WebSocket query endpoints returning current station data and active session information on demand.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-100"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "get-all-stations returns full stationData array. get-all-sessions returns all sessions. No authentication/authorization on queries."
+    },
+    {
+      "id": "feat-110",
+      "name": "useWebSocket React Hook",
+      "description": "React hook managing Socket.IO connection lifecycle with connection status tracking and event management.",
+      "category": "frontend",
+      "sourceFiles": ["packages/shared/hooks/useWebSocket.js"],
+      "dependencies": [],
+      "dependents": ["feat-111", "feat-112"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Manages socket connection with exponential backoff (1s-5s). Supports on/off/emit for event management. Returns connection status and error state."
+    },
+    {
+      "id": "feat-111",
+      "name": "usePackerSession Hook",
+      "description": "React hook for packer app integrating WebSocket with session management, station registration, and message handling.",
+      "category": "frontend",
+      "sourceFiles": ["packages/packer-app/hooks/usePackerSession.js"],
+      "dependencies": ["feat-110"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Emits register-station, station-status, maintenance, out-of-work. Listens for supervisor-message and login-blocked. Manages user state and session counters."
+    },
+    {
+      "id": "feat-112",
+      "name": "useStationMonitoring Hook",
+      "description": "React hook for supervisor app integrating WebSocket for real-time station monitoring and control.",
+      "category": "frontend",
+      "sourceFiles": ["packages/supervisor-app/hooks/useStationMonitoring.js"],
+      "dependencies": ["feat-110"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Listens for station-update and help-request. Emits supervisor-message and clear-help. Maintains sessions array and helpRequests map for supervisor display."
+    }
+  ],
+  "patterns": {
+    "event_driven": "Socket.IO events trigger handlers that modify in-memory stationData Map and broadcast state changes to all clients.",
+    "broadcast_pattern": "All state changes broadcast full station array via station-update event to all connected clients.",
+    "async_persistence": "Database operations (snapshots, logs) are async but not awaited, allowing real-time UI updates before DB confirmation.",
+    "in_memory_state": "Station state maintained in Map<stationId, StationInfo> with 14+ attributes per station. No server restart persistence.",
+    "username_lookup": "Supervisors identified by username lookups within stationData to find target socket for unicast messages."
+  },
+  "crossDomainDependencies": [
+    {
+      "from": "domain-realtime",
+      "to": "domain-packer-app",
+      "reason": "Supervisor messages delivered to packer app via WebSocket. Station updates consumed by supervisor app dashboard."
+    },
+    {
+      "from": "domain-realtime",
+      "to": "domain-supervisor-app",
+      "reason": "Supervisor sends supervisor-message and clear-help events. Receives station-update for dashboard display."
+    },
+    {
+      "from": "domain-realtime",
+      "to": "domain-data",
+      "reason": "Async database operations for session creation, activity snapshots, and status logs."
+    }
+  ],
+  "risks": [
+    "MEMORY: Idle stations retained indefinitely in Map - unbounded memory growth over time",
+    "PERFORMANCE: Broadcasting all stations to all clients on every update (O(n²) with many stations/clients)",
+    "SCALABILITY: In-memory state not shared across server instances - multi-server deployments have inconsistent state",
+    "DATA_LOSS: Messages not persisted - packer offline when supervisor sends message misses communication",
+    "RELIABILITY: Database operations not awaited - status log/snapshot failures cause silent data loss",
+    "AUTHORIZATION: get-all-stations/sessions queries have no auth check - any client can query station data"
+  ]
+}

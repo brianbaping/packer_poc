@@ -1,0 +1,271 @@
+{
+  "domainId": "domain-backend",
+  "specialist": "backend-inspector",
+  "generatedAt": "2026-02-20T18:30:00Z",
+  "features": [
+    {
+      "id": "feat-001",
+      "name": "User Authentication & Management",
+      "description": "Handles user login, creation, updates, and deletion via REST API. Supports role-based access control with comma-separated roles stored in database.",
+      "category": "security",
+      "sourceFiles": [
+        "server/routes/auth.routes.js",
+        "server/routes/users.routes.js",
+        "server/services/user.service.js",
+        "server/repositories/user.repository.js"
+      ],
+      "dependencies": [],
+      "dependents": ["feat-002", "feat-007"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Basic authentication without password hashing visible. Rate limiting applied (5 attempts/15min on login, 10 creations/hour). Role validation via comma-separated string."
+    },
+    {
+      "id": "feat-002",
+      "name": "Work Session Management",
+      "description": "Manages packer work sessions including login, logout, time tracking with status-based minute calculations (active, maintenance, out-of-work).",
+      "category": "core-domain",
+      "sourceFiles": [
+        "server/services/session.service.js",
+        "server/repositories/session.repository.js",
+        "server/services/time-tracking.service.js"
+      ],
+      "dependencies": ["feat-001", "feat-005"],
+      "dependents": ["feat-003", "feat-006", "feat-007"],
+      "complexity": "high",
+      "pocQuality": "solid",
+      "notes": "Handles unclosed session cleanup on restart. Calculates time breakdown by status using status logs. Real-time session time tracking via WebSocket updates."
+    },
+    {
+      "id": "feat-003",
+      "name": "Real-time Station Tracking",
+      "description": "WebSocket-based real-time monitoring of packing stations. Broadcasts station status updates, help requests, and messages to all connected clients.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-002", "feat-001"],
+      "dependents": ["feat-004"],
+      "complexity": "high",
+      "pocQuality": "solid",
+      "notes": "Uses Socket.IO with in-memory station data map. Prevents duplicate packer logins. Tracks 13+ station metrics including items/boxes packed, status, timestamps. No persistent state - lost on restart."
+    },
+    {
+      "id": "feat-004",
+      "name": "Supervisor Support Features",
+      "description": "WebSocket events for supervisor messaging, help requests, maintenance status, out-of-work status, and message acknowledgments.",
+      "category": "core-domain",
+      "sourceFiles": ["server/websocket/socket-handlers.js"],
+      "dependencies": ["feat-003"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "functional",
+      "notes": "Implements supervisor-to-packer messaging, help request lifecycle (request->clear), maintenance/out-of-work toggling. Messages not persisted."
+    },
+    {
+      "id": "feat-005",
+      "name": "Activity & Status Logging",
+      "description": "Comprehensive logging system capturing activity logs, API logs, and status logs with flexible filtering and retrieval via REST endpoints.",
+      "category": "infrastructure",
+      "sourceFiles": [
+        "server/routes/logs.routes.js",
+        "server/repositories/activity.repository.js"
+      ],
+      "dependencies": [],
+      "dependents": ["feat-002"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Three log types: ActivityLogs (user actions), ApiLogs (HTTP calls with payloads), StatusLogs (session status changes). Pagination support with limit/offset. Schema-aware filtering."
+    },
+    {
+      "id": "feat-006",
+      "name": "Reporting & Analytics",
+      "description": "REST API endpoints for analytics: daily summaries, packer history, date range analysis, and packer list with productivity metrics.",
+      "category": "core-domain",
+      "sourceFiles": ["server/routes/reports.routes.js"],
+      "dependencies": ["feat-002"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "4 reporting endpoints: daily-summary (packer stats per day), packer-history (7-day default), packers list, date-range-summary. Calculates items-per-minute metrics. ISO date parameters."
+    },
+    {
+      "id": "feat-007",
+      "name": "Error Reporting & Notifications",
+      "description": "Client error reporting endpoint with optional Firebase Cloud Messaging notifications and console logging.",
+      "category": "integration",
+      "sourceFiles": [
+        "server/routes/proxy.routes.js",
+        "server/services/notification.service.js"
+      ],
+      "dependencies": ["feat-001", "feat-008"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "functional",
+      "notes": "POST /report-issue logs errors and attempts FCM notification. Gracefully handles missing FCM config. Includes source, workstation, user, error message, and details."
+    },
+    {
+      "id": "feat-008",
+      "name": "Firebase Cloud Messaging Integration",
+      "description": "FCM service for sending push notifications via Google OAuth 2.0, supporting both topics and device tokens with token caching.",
+      "category": "integration",
+      "sourceFiles": [
+        "server/services/fcm-token.service.js",
+        "server/services/notification.service.js"
+      ],
+      "dependencies": [],
+      "dependents": ["feat-007"],
+      "complexity": "medium",
+      "pocQuality": "functional",
+      "notes": "FCM project hardcoded: packing-app-b4806. Implements custom JWT creation with RS256. Token caching for 55 minutes. Supports topic and device token targets. Android priority settings."
+    },
+    {
+      "id": "feat-009",
+      "name": "Azure AD OAuth 2.0 Integration",
+      "description": "Service for obtaining and caching Azure AD access tokens for authenticated API proxy requests to external MES/manufacturing services.",
+      "category": "integration",
+      "sourceFiles": [
+        "server/services/azure-ad-token.service.js",
+        "server/routes/proxy.routes.js"
+      ],
+      "dependencies": [],
+      "dependents": ["feat-010"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Configurable via AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT, AZURE_SCOPE. Token caching with 5-minute buffer. Client credentials grant flow."
+    },
+    {
+      "id": "feat-010",
+      "name": "External API Proxy",
+      "description": "HTTPS proxy for forwarding requests to Azure-protected manufacturing/MES APIs with automatic token authentication and response forwarding.",
+      "category": "integration",
+      "sourceFiles": ["server/routes/proxy.routes.js"],
+      "dependencies": ["feat-009"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "functional",
+      "notes": "Proxies /api/services/* to API_BASE_URL. Adds Bearer token, Ocp-Apim-Subscription-Key headers. Supports GET, POST, PUT, DELETE. Forwards request/response bodies and content-type."
+    },
+    {
+      "id": "feat-011",
+      "name": "Health Check Endpoints",
+      "description": "Kubernetes-compatible health endpoints (/health, /health/ready, /health/live) for monitoring server and database status.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/routes/health.routes.js"],
+      "dependencies": [],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Returns database connection status, database type, Firebase and FCM config availability. Readiness check requires initialized database."
+    },
+    {
+      "id": "feat-012",
+      "name": "Multi-database Support",
+      "description": "Database abstraction layer supporting SQLite, PostgreSQL, and Azure SQL Server with unified interface and parameter conversion.",
+      "category": "infrastructure",
+      "sourceFiles": [
+        "server/db-wrapper.js",
+        "server/database/schema-registry.js"
+      ],
+      "dependencies": [],
+      "dependents": ["feat-001", "feat-002", "feat-005", "feat-006"],
+      "complexity": "high",
+      "pocQuality": "solid",
+      "notes": "Detects DB type from DB_TYPE env var or config files. Converts ? placeholders to DB-specific ($1 for PG, @p1 for MSSQL). Connection pooling for PG/Azure SQL. 10-retry startup logic with 3s delays."
+    },
+    {
+      "id": "feat-013",
+      "name": "Table Naming Convention Management",
+      "description": "Schema registry enabling runtime switching between modern (PackerAppXXX) and legacy (snake_case) table naming conventions.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/database/schema-registry.js"],
+      "dependencies": [],
+      "dependents": ["feat-012"],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Controlled via TABLE_NAMING_CONVENTION env var (default: modern). Supports 7 table mappings. Template resolution via {{LogicalName}} syntax."
+    },
+    {
+      "id": "feat-014",
+      "name": "Azure App Configuration Integration",
+      "description": "Service for loading application settings from Azure App Configuration with fallback to environment variables.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/config/app-config.js"],
+      "dependencies": [],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "functional",
+      "notes": "Loads settings with 'packer:' prefix. Gracefully handles missing AppConfig. Falls back to env vars with key transformation (colons to underscores, uppercase)."
+    },
+    {
+      "id": "feat-015",
+      "name": "Rate Limiting",
+      "description": "Express middleware for protecting sensitive endpoints from abuse via express-rate-limit.",
+      "category": "security",
+      "sourceFiles": [
+        "server/middleware/rate-limit.js",
+        "server/routes/auth.routes.js",
+        "server/routes/users.routes.js"
+      ],
+      "dependencies": [],
+      "dependents": ["feat-001"],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Auth: 5 attempts/15min. User creation: 10/hour. General API: 100/15min. Skipped in test environment. Uses IP-based limiting."
+    },
+    {
+      "id": "feat-016",
+      "name": "CORS & HTTP Middleware",
+      "description": "Middleware for Cross-Origin Resource Sharing and error handling with timestamp logging.",
+      "category": "infrastructure",
+      "sourceFiles": [
+        "server/middleware/cors.js",
+        "server/middleware/error-handler.js"
+      ],
+      "dependencies": [],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "prototype",
+      "notes": "CORS: Allows all origins (*). Supports GET, POST, PUT, DELETE, OPTIONS. Custom 'organization' header. Error handler returns 500 with timestamp."
+    }
+  ],
+  "patterns": {
+    "repository_pattern": "Data access layer using schema registry for table name abstraction. Unified prepare() interface across SQLite/PostgreSQL/Azure SQL.",
+    "service_pattern": "Business logic services use dependency injection via constructor. Services delegate to repositories for data access.",
+    "websocket_architecture": "Socket.IO for real-time updates. In-memory Map for station state. Broadcasts to all clients on state changes. No persistence layer.",
+    "error_handling": "Try-catch with console.error logging. HTTP 404/409/500 responses. Graceful fallbacks for missing config (FCM, Azure AD, App Config).",
+    "authentication": "Basic username-based auth without password verification visible. Role stored as comma-separated string in database.",
+    "database_abstraction": "Wrapper class with prepare() returning promise-based interface. Parameter placeholder conversion for DB compatibility. Connection pooling for server databases.",
+    "configuration": "Multi-tier: env vars > App Configuration > file config > defaults. TABLE_NAMING_CONVENTION for schema flexibility.",
+    "logging": "Three-tier logging: ActivityLogs, ApiLogs, StatusLogs. Console logging for server events. Client error reporting via /report-issue."
+  },
+  "crossDomainDependencies": [
+    {
+      "from": "domain-backend",
+      "to": "domain-realtime",
+      "reason": "WebSocket events (station-update, help-request, supervisor-message) consumed by frontend. REST API responses consumed by client app."
+    },
+    {
+      "from": "domain-backend",
+      "to": "domain-integration",
+      "reason": "Proxies requests to Azure-protected MES/manufacturing APIs via /api/services/* proxy endpoint with Bearer token auth."
+    },
+    {
+      "from": "domain-backend",
+      "to": "domain-devops",
+      "reason": "Uses Firebase (packing-app-b4806), Azure App Configuration, Azure SQL Server, Azure AD OAuth 2.0, PostgreSQL database, Kubernetes health endpoints."
+    }
+  ],
+  "risks": [
+    "SECURITY: CORS allows all origins (*) - should be restricted to specific frontend domains in production",
+    "SECURITY: No password hashing visible in user authentication - basic username-only login",
+    "SECURITY: FCM project ID hardcoded in notification.service.js (packing-app-b4806)",
+    "DATA_LOSS: WebSocket station state (in-memory Map) lost on server restart - no persistence layer",
+    "DATA_QUALITY: Activity/API logs can accumulate unbounded - no automatic data retention/cleanup visible",
+    "INTEGRATION: Azure AD token service assumes AZURE_SCOPE env var set - will fail silently if missing",
+    "RELIABILITY: PostgreSQL connection has 10 retry attempts but still blocks server startup on failure",
+    "DATABASE: Schema registry uses string replacement for table names - vulnerable to SQL injection if logical names untrusted",
+    "OPERATIONAL: Multiple hardcoded environment variable assumptions (AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, API_BASE_URL, AZURE_SUBSCRIPTION_KEY)",
+    "TESTING: Rate limiting skipped in test environment but could mask production issues",
+    "ERROR_HANDLING: Generic 500 responses without request IDs make debugging difficult",
+    "PERFORMANCE: WebSocket broadcasts to all clients on every station update - no filtering or partial updates"
+  ]
+}

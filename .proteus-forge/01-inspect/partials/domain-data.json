@@ -1,0 +1,245 @@
+{
+  "domainId": "domain-data",
+  "specialist": "data-inspector",
+  "generatedAt": "2026-02-20T18:45:00Z",
+  "features": [
+    {
+      "id": "feat-300",
+      "name": "Multi-Database Abstraction Layer",
+      "description": "Database wrapper supporting SQLite, PostgreSQL, and Azure SQL Server with unified interface and automatic parameter conversion.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/db-wrapper.js"],
+      "dependencies": [],
+      "dependents": ["feat-301", "feat-302", "feat-303", "feat-304"],
+      "complexity": "high",
+      "pocQuality": "solid",
+      "notes": "Detects DB type from DB_TYPE env var. Converts ? placeholders to $N (PG) or @pN (MSSQL). Connection pooling for server DBs. 10-retry startup with 3s delays."
+    },
+    {
+      "id": "feat-301",
+      "name": "SQLite Support (Development)",
+      "description": "Lightweight in-memory or file-based SQLite database for local development with better-sqlite3 driver.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/db-wrapper.js"],
+      "dependencies": ["feat-300"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Driver: better-sqlite3 (12.4.1). Creates :memory: database for testing. File-based for persistence. No connection pooling."
+    },
+    {
+      "id": "feat-302",
+      "name": "PostgreSQL Support (Development)",
+      "description": "PostgreSQL relational database support with pg driver and connection pooling for development deployments.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/db-wrapper.js"],
+      "dependencies": ["feat-300"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Driver: pg (8.16.3). Connection pooling: 20 max connections, 30s idle timeout. Parameter conversion: ? → $1, $2, etc."
+    },
+    {
+      "id": "feat-303",
+      "name": "Azure SQL Server Support (Production)",
+      "description": "Azure SQL Server support with mssql driver and connection pooling for production deployments.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/db-wrapper.js"],
+      "dependencies": ["feat-300"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Driver: mssql (12.2.0). Parameter conversion: ? → @p1, @p2, etc. Connection pooling: configured for server database."
+    },
+    {
+      "id": "feat-304",
+      "name": "Table Naming Convention Registry",
+      "description": "Schema registry for runtime switching between modern and legacy table naming conventions via environment variable.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/database/schema-registry.js"],
+      "dependencies": ["feat-300"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Modern (default): PackerAppUsers, PackerAppWorkSessions. Legacy: users, work_sessions. Template resolution via {{LogicalName}} syntax."
+    },
+    {
+      "id": "feat-305",
+      "name": "User Entity & Repository",
+      "description": "User data entity with comprehensive CRUD operations and role-based queries.",
+      "category": "core-domain",
+      "sourceFiles": [
+        "server/repositories/user.repository.js",
+        "server/services/user.service.js"
+      ],
+      "dependencies": ["feat-300"],
+      "dependents": ["feat-001"],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Table: users (id, username, password, first_name, last_name, roles, created_at). Methods: findByUsername, findById, create, update, delete, getAll, getByRole, exists, getCount."
+    },
+    {
+      "id": "feat-306",
+      "name": "Work Session Entity & Repository",
+      "description": "Packer work session tracking with time calculations by status and session-level statistics.",
+      "category": "core-domain",
+      "sourceFiles": [
+        "server/repositories/session.repository.js",
+        "server/services/session.service.js"
+      ],
+      "dependencies": ["feat-300"],
+      "dependents": ["feat-002"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Table: work_sessions (id, user_id, station_id, login_time, logout_time, items_packed, boxes_packed, picklists_loaded). Methods: create, close, getById, getUnclosed, getTodayStats, getByUserId, getByStationId, getByDateRange, updateCounts."
+    },
+    {
+      "id": "feat-307",
+      "name": "Activity Snapshot Entity & Repository",
+      "description": "Periodic activity snapshots (default 5-minute intervals) with data retention policies (default 30 days).",
+      "category": "core-domain",
+      "sourceFiles": [
+        "server/repositories/snapshot.repository.js",
+        "server/services/session.service.js"
+      ],
+      "dependencies": ["feat-300", "feat-306"],
+      "dependents": [],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Table: activity_snapshots (id, session_id, user_id, timestamp, active_time, maintenance_time, out_of_work_time, items_packed, boxes_packed). Methods: create, getBySession, getByUser, getByDateRange, getRecent, deleteOldSnapshots, getCountBySession, getLatestBySession."
+    },
+    {
+      "id": "feat-308",
+      "name": "Activity Logging (Multi-Type)",
+      "description": "Three-tier logging system for activity logs, API logs, and status logs with flexible querying and filtering.",
+      "category": "infrastructure",
+      "sourceFiles": [
+        "server/repositories/activity.repository.js",
+        "server/routes/logs.routes.js"
+      ],
+      "dependencies": ["feat-300"],
+      "dependents": ["feat-005"],
+      "complexity": "medium",
+      "pocQuality": "solid",
+      "notes": "Tables: activity_logs (user actions), api_logs (HTTP calls), status_logs (session status changes). Methods: create for all types, getActivityLogs, getApiLogs, getStatusLogs with pagination and filtering."
+    },
+    {
+      "id": "feat-309",
+      "name": "Data Query Helpers",
+      "description": "Query helper utilities for common database operations including parameterized query building.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/database/query-helpers.js"],
+      "dependencies": ["feat-300"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Provides filterWhereClause builder. Supports flexible WHERE conditions. Schema registry integration for table name resolution."
+    },
+    {
+      "id": "feat-310",
+      "name": "Foreign Key Constraints & Referential Integrity",
+      "description": "Database-level foreign key constraints with ON DELETE CASCADE for data consistency.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/postgresql-migration.sql", "server/init-sqlite.sql"],
+      "dependencies": ["feat-305", "feat-306", "feat-307", "feat-308"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "7 foreign key constraints. Users 1:N Sessions. Sessions 1:N Snapshots/StatusLogs. All use ON DELETE CASCADE. Prevents orphaned records."
+    },
+    {
+      "id": "feat-311",
+      "name": "Database Indexes & Performance",
+      "description": "Strategically placed indexes on high-traffic columns for query performance optimization.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/postgresql-migration.sql", "server/init-sqlite.sql"],
+      "dependencies": [],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Indexes on: user_id, login_time, session_id, timestamp, station_id, username. Enables fast lookups for common query patterns."
+    },
+    {
+      "id": "feat-312",
+      "name": "Migration Scripts",
+      "description": "Database schema initialization scripts for PostgreSQL and Azure SQL with full DDL and test data insertion.",
+      "category": "infrastructure",
+      "sourceFiles": [
+        "server/postgresql-migration.sql",
+        "init-sqlite.sql",
+        "server/scripts/archive/"
+      ],
+      "dependencies": [],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "PostgreSQL: Uses SERIAL, TIMESTAMP. Azure SQL: Uses IDENTITY, DATETIME2, GO batches. SQLite: Uses INTEGER PRIMARY KEY. Test data insertion included."
+    },
+    {
+      "id": "feat-313",
+      "name": "Connection Pooling & Lifecycle",
+      "description": "Database connection pooling with idle timeout and connection limit configuration for production databases.",
+      "category": "infrastructure",
+      "sourceFiles": ["server/db-wrapper.js"],
+      "dependencies": ["feat-300"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "PostgreSQL/Azure SQL: 20 max connections, 30s idle timeout, 2-30s connection timeout. SQLite: Single connection. Startup retry: 10 attempts, 3s delays."
+    },
+    {
+      "id": "feat-314",
+      "name": "Prepared Statements & SQL Injection Prevention",
+      "description": "All database queries use parameterized statements with placeholder conversion for SQL injection prevention.",
+      "category": "security",
+      "sourceFiles": ["server/database/", "server/repositories/"],
+      "dependencies": ["feat-300"],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "Uses prepare() with parameters array. No string concatenation in SQL. Placeholder conversion: ? → DB-specific ($1, @p1). Safe from SQL injection attacks."
+    },
+    {
+      "id": "feat-315",
+      "name": "Data Entities & Models",
+      "description": "Well-defined data entities for users, sessions, snapshots, and activity logs with clear relationships.",
+      "category": "core-domain",
+      "sourceFiles": ["server/repositories/", "server/services/"],
+      "dependencies": [],
+      "dependents": [],
+      "complexity": "low",
+      "pocQuality": "solid",
+      "notes": "7 main entities: Users, WorkSessions, ActivitySnapshots, StatusLogs, ApiLogs, ActivityLogs, UserSettings. Clear 1:N relationships with foreign keys."
+    }
+  ],
+  "patterns": {
+    "repository_pattern": "Data access layer abstraction with unified interface. Each entity has dedicated repository (UserRepository, SessionRepository, etc.).",
+    "database_abstraction": "DatabaseWrapper provides unified interface across SQLite/PostgreSQL/Azure SQL. Parameter placeholder conversion handles DB-specific syntax.",
+    "schema_flexibility": "Schema registry allows runtime switching between naming conventions (modern vs legacy) via TABLE_NAMING_CONVENTION env var.",
+    "query_building": "Parameterized queries with prepare() method. Helper utilities for common operations (filtering, sorting, pagination).",
+    "referential_integrity": "Foreign key constraints with CASCADE delete. Prevents orphaned records and maintains data consistency.",
+    "performance_optimization": "Connection pooling for server databases. Strategic indexes on high-traffic columns. Efficient parameterized queries."
+  },
+  "crossDomainDependencies": [
+    {
+      "from": "domain-data",
+      "to": "domain-backend",
+      "reason": "Repositories provide data access for all backend services. Sessions, users, activity logs managed through data layer."
+    },
+    {
+      "from": "domain-data",
+      "to": "domain-devops",
+      "reason": "Database abstraction supports SQLite (dev), PostgreSQL (dev), and Azure SQL (prod). Migration scripts in server directory."
+    }
+  ],
+  "risks": [
+    "DATA_LOSS: Activity snapshots and status logs only retained for 30 days - no long-term archival",
+    "PERFORMANCE: No query optimization for date range reports - sequential scan on large datasets",
+    "RELIABILITY: Connection pool exhaustion could block all requests - no queue management",
+    "SCHEMA: Schema registry uses string replacement for table names - vulnerable if logical names untrusted",
+    "TESTING: Test data fixtures created but not maintained - may become stale",
+    "MIGRATION: Manual migration execution required - no automatic versioning system",
+    "CONSISTENCY: Cascade deletes could remove related data unexpectedly if constraints not understood",
+    "SCALABILITY: No sharding or partitioning strategy for multi-billion row datasets"
+  ]
+}
