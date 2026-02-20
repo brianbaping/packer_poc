@@ -2,26 +2,37 @@
   "forgeVersion": "1.0.0",
   "stage": "inspect",
   "substage": "scout",
-  "generatedAt": "2026-02-20T17:30:00Z",
+  "generatedAt": "2026-02-20T18:30:00Z",
   "source": {
     "path": "/home/brianba/projects/poc/is-packer-poc",
     "name": "is-packer-poc",
-    "fileCount": 200,
-    "primaryLanguage": "JavaScript/Node.js"
+    "fileCount": 133,
+    "primaryLanguage": "JavaScript"
   },
   "domains": [
     {
-      "id": "domain-backend",
-      "name": "Backend API & Services",
-      "specialist": "backend-inspector",
+      "id": "domain-backend-core",
+      "name": "Backend Core & API",
+      "specialist": "backend-core-inspector",
       "entryFiles": [
         "server/server.js",
         "server/routes/",
         "server/services/",
-        "server/repositories/",
-        "server/database/db-wrapper.js"
+        "server/config/app-config.js"
       ],
-      "rationale": "Core API server (Express.js), REST routes, business logic services, data access layer with PostgreSQL/SQLite support"
+      "rationale": "Server startup, Express routes, service layer, authentication, and API endpoints form the core backend system"
+    },
+    {
+      "id": "domain-database",
+      "name": "Data Layer & Persistence",
+      "specialist": "database-inspector",
+      "entryFiles": [
+        "server/db-wrapper.js",
+        "server/database/",
+        "server/repositories/",
+        "init-sqlite.sql"
+      ],
+      "rationale": "Database abstraction, schema management, repositories (data access layer), and persistence logic"
     },
     {
       "id": "domain-realtime",
@@ -31,88 +42,75 @@
         "server/websocket/socket-handlers.js",
         "packages/shared/src/websocket/"
       ],
-      "rationale": "Socket.io integration for real-time packing dashboard updates and work station communication"
+      "rationale": "Socket.IO implementation for real-time communication between clients and server"
     },
     {
-      "id": "domain-auth",
+      "id": "domain-auth-security",
       "name": "Authentication & Security",
-      "specialist": "auth-inspector",
+      "specialist": "auth-security-inspector",
       "entryFiles": [
         "server/routes/auth.routes.js",
         "server/services/azure-ad-token.service.js",
-        "server/services/user.service.js",
-        "packages/shared/src/api/auth.js"
+        "server/services/fcm-token.service.js",
+        "server/middleware/",
+        "packages/shared/src/api/"
       ],
-      "rationale": "Azure AD authentication, user session management, authorization, FCM token handling"
+      "rationale": "Authentication flows, token services (Azure AD, FCM), security middleware, and access control"
     },
     {
-      "id": "domain-data",
-      "name": "Data Layer & Database",
-      "specialist": "data-inspector",
+      "id": "domain-notifications",
+      "name": "Notifications & Messaging",
+      "specialist": "notifications-inspector",
       "entryFiles": [
-        "server/db-wrapper.js",
-        "server/database/schema-registry.js",
-        "server/repositories/",
-        "server/database/query-helpers.js"
+        "server/services/notification.service.js",
+        "server/services/fcm-token.service.js"
       ],
-      "rationale": "Database abstraction (PostgreSQL/SQLite), schema management, data repositories, migrations"
+      "rationale": "Firebase Cloud Messaging (FCM) integration, notification delivery, and topic management"
     },
     {
-      "id": "domain-packer-app",
-      "name": "Packer Frontend Application",
-      "specialist": "packer-inspector",
+      "id": "domain-frontend-packer",
+      "name": "Frontend - Packer Application",
+      "specialist": "frontend-packer-inspector",
       "entryFiles": [
         "packages/packer-app/src/",
-        "packages/packer-app/package.json"
+        "packages/packer-app/package.json",
+        "packages/packer-app/hooks/"
       ],
-      "rationale": "React SPA for barcode scanning, picklist viewing, item packing workflow, station management"
+      "rationale": "React SPA for warehouse packer role with components for scanning, picking, and packing operations"
     },
     {
-      "id": "domain-supervisor-app",
-      "name": "Supervisor Frontend Application",
-      "specialist": "supervisor-inspector",
+      "id": "domain-frontend-supervisor",
+      "name": "Frontend - Supervisor Application",
+      "specialist": "frontend-supervisor-inspector",
       "entryFiles": [
         "packages/supervisor-app/src/",
-        "packages/supervisor-app/package.json"
+        "packages/supervisor-app/package.json",
+        "packages/supervisor-app/hooks/"
       ],
-      "rationale": "React SPA for real-time dashboard, station monitoring, analytics, user management, alerts"
+      "rationale": "React SPA for supervisor/manager role with dashboard, monitoring, and reporting features"
     },
     {
-      "id": "domain-devops",
+      "id": "domain-shared-libs",
+      "name": "Shared Libraries & Utilities",
+      "specialist": "shared-libs-inspector",
+      "entryFiles": [
+        "packages/shared/src/",
+        "packages/shared/contexts/",
+        "packages/shared/hooks/"
+      ],
+      "rationale": "Common utilities, API client, WebSocket client, authentication context shared across frontend apps"
+    },
+    {
+      "id": "domain-devops-infra",
       "name": "DevOps & Infrastructure",
       "specialist": "devops-inspector",
       "entryFiles": [
         "Dockerfile",
         "manifests/",
         ".github/workflows/",
-        "build.sh",
-        "deploy.sh",
-        "init.sh"
+        "docker-compose.yml"
       ],
-      "rationale": "Docker containerization, Kubernetes manifests, CI/CD pipeline, deployment scripts"
-    },
-    {
-      "id": "domain-testing",
-      "name": "Testing & Quality Assurance",
-      "specialist": "testing-inspector",
-      "entryFiles": [
-        "server/__tests__/",
-        "e2e/",
-        "vitest.config.js",
-        "playwright.config.js"
-      ],
-      "rationale": "Unit tests, integration tests, E2E tests, test fixtures, test configuration"
-    },
-    {
-      "id": "domain-integration",
-      "name": "External Integrations",
-      "specialist": "integration-inspector",
-      "entryFiles": [
-        "server/services/notification.service.js",
-        "server/services/fcm-token.service.js",
-        "server/routes/proxy.routes.js"
-      ],
-      "rationale": "Firebase Cloud Messaging, Azure API Management, external service proxying"
+      "rationale": "Container orchestration, Kubernetes manifests, CI/CD pipelines, deployment configuration"
     }
   ]
 }
