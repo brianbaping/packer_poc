@@ -1,0 +1,994 @@
+{
+  "forgeVersion": "1.0.0",
+  "stage": "plan",
+  "generatedAt": "2026-02-20T20:00:00Z",
+  "tasks": [
+    {
+      "id": "task-001",
+      "title": "Scaffold monorepo project structure",
+      "description": "Initialize the npm workspaces monorepo root. Create package.json with workspaces config for packages/shared, packages/packer-app, packages/supervisor-app, and server. Create root tsconfig.json, .eslintrc, .prettierrc, .gitignore, .nvmrc (Node 22 LTS). Create all top-level directory structure: server/, packages/packer-app/src/, packages/supervisor-app/src/, packages/shared/src/, manifests/base/, manifests/overlays/dev/, manifests/overlays/staging/, manifests/overlays/prod/, migrations/, .github/workflows/. No implementation code — structure and config only.",
+      "discipline": "shared",
+      "service": "svc-server-bootstrap",
+      "implementsFeatures": ["feat-001"],
+      "dependsOn": [],
+      "estimatedComplexity": "low",
+      "testingExpectation": "none",
+      "testScope": null,
+      "acceptanceCriteria": [
+        "npm install at root succeeds and resolves all workspaces",
+        "All directories listed in the description exist",
+        "package.json at root has workspaces field pointing to all three packages and server",
+        "node_modules is excluded by .gitignore",
+        ".nvmrc specifies 22.x"
+      ],
+      "fileOwnership": [
+        "package.json",
+        ".nvmrc",
+        ".gitignore",
+        ".eslintrc.json",
+        ".prettierrc.json",
+        "server/",
+        "packages/",
+        "manifests/",
+        "migrations/",
+        ".github/"
+      ]
+    },
+    {
+      "id": "task-002",
+      "title": "Write database migration files",
+      "description": "Create 11 node-pg-migrate migration files in migrations/ directory. Each migration is a JS file with `up` and `down` exports. Migrations in order:\n  001_create_schema: CREATE SCHEMA packer;\n  002_create_users: packer.users with UUID PK (gen_random_uuid()), username VARCHAR(100) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, display_name, workstation_id, roles VARCHAR(50)[] NOT NULL DEFAULT '{}', is_active BOOLEAN DEFAULT TRUE, created_at/updated_at TIMESTAMPTZ. GIN index on roles.\n  003_create_work_sessions: packer.work_sessions with UUID PK, packer_name, packer_username, station_id, login_time/logout_time TIMESTAMPTZ, items_packed INT, boxes_packed INT, active_minutes/maintenance_minutes/out_of_work_minutes NUMERIC(10,2), FK to users ON DELETE RESTRICT. Composite index on (packer_name, login_time).\n  004_create_activity_snapshots: packer.activity_snapshots with UUID PK, session_id FK CASCADE from work_sessions, captured_at TIMESTAMPTZ, items_packed, boxes_packed, items_per_minute NUMERIC(10,4), status VARCHAR(50).\n  005_create_status_logs: packer.status_logs with UUID PK, session_id FK CASCADE, status VARCHAR(50) NOT NULL, logged_at TIMESTAMPTZ NOT NULL. Composite index on (session_id, logged_at ASC).\n  006_create_api_logs_partitioned: packer.api_logs PARTITION BY RANGE (logged_at) with UUID, station_id, username, endpoint, method, status_code, duration_ms, request_payload JSONB, response_payload JSONB, error TEXT, logged_at TIMESTAMPTZ. BRIN index on logged_at. Create initial 3 monthly partitions.\n  007_create_activity_logs_partitioned: packer.activity_logs PARTITION BY RANGE (logged_at) with UUID, user_id FK, action VARCHAR(100), data JSONB, session_id, logged_at TIMESTAMPTZ. BRIN index on logged_at. Create initial 3 monthly partitions.\n  008_create_user_settings: packer.user_settings UUID PK, user_id FK CASCADE, setting_key VARCHAR(100) NOT NULL, setting_value JSONB NOT NULL, created_at/updated_at TIMESTAMPTZ. UNIQUE on (user_id, setting_key).\n  009_create_refresh_tokens: packer.refresh_tokens with UUID PK, user_id FK ON DELETE CASCADE, token_hash VARCHAR(255) UNIQUE NOT NULL, workstation_id, expires_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ. Index on (user_id, expires_at).\n  010_create_security_audit_log: packer.security_audit_log with UUID PK, event_type VARCHAR(100) NOT NULL, user_id (nullable FK), username, ip_address INET, details JSONB, occurred_at TIMESTAMPTZ DEFAULT NOW(). Index on (event_type, occurred_at DESC), index on (user_id, occurred_at DESC).\n  011_create_error_reports: packer.error_reports with UUID PK, station_id, username, error_message TEXT, stack_trace TEXT, component VARCHAR(200), context JSONB, reported_at TIMESTAMPTZ DEFAULT NOW(), notification_sent BOOLEAN DEFAULT FALSE.",
+      "discipline": "data",
+      "service": "svc-migration-runner",
+      "implementsFeatures": ["feat-890", "feat-101", "feat-102"],
+      "dependsOn": ["task-001"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "none",
+      "testScope": null,
+      "acceptanceCriteria": [
+        "All 11 migration files exist in migrations/ directory with sequential numeric prefixes",
+        "Each migration file exports up() and down() functions",
+        "Running migrations up against a clean PostgreSQL instance creates all tables without errors",
+        "Running migrations down cleanly removes all objects created by up",
+        "All tables are in the packer schema",
+        "UUID primary keys use gen_random_uuid()",
+        "All timestamp columns use TIMESTAMPTZ",
+        "All foreign key constraints and indexes specified in the description are present"
+      ],
+      "fileOwnership": [
+        "migrations/"
+      ]
+    },
+    {
+      "id": "task-003",
+      "title": "Implement Configuration Service",
+      "description": "Create server/config/app-config.js. Implements a ConfigurationService class that: (1) on init, attempts to connect to Azure App Configuration via @azure/app-configuration using endpoint from AZURE_APP_CONFIG_ENDPOINT env var; (2) loads all keys with packer: prefix; (3) falls back gracefully to process.env when Azure App Config is unavailable (local dev); (4) provides Azure Key Vault integration via @azure/keyvault-secrets using AZURE_KEYVAULT_URI when running with Managed Identity; (5) exports a get(key, defaultValue) function for consuming code; (6) exports async initialize() that must be called before get(); (7) includes retry with exponential backoff on transient Azure connection errors. Config keys to support: CORS_ALLOWED_ORIGINS (comma-separated), DATABASE_URL, REDIS_URL, JWT_SECRET, JWT_REFRESH_SECRET, FCM_PROJECT_ID, AZURE_AD_TENANT_ID, AZURE_AD_CLIENT_ID, AZURE_AD_CLIENT_SECRET, AZURE_AD_SCOPE, MES_API_BASE_URL, MES_SUBSCRIPTION_KEY, LOG_LEVEL (default: info), NODE_ENV.",
+      "discipline": "backend",
+      "service": "svc-app-configuration",
+      "implementsFeatures": ["feat-015"],
+      "dependsOn": ["task-001"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/config/__tests__/app-config.test.js",
+      "acceptanceCriteria": [
+        "initialize() resolves successfully when AZURE_APP_CONFIG_ENDPOINT is unset (env var fallback)",
+        "get('CORS_ALLOWED_ORIGINS') returns value from env var when Azure App Config unavailable",
+        "Unit tests mock @azure/app-configuration and verify key loading and fallback logic",
+        "Initialization failure in Azure App Config does not throw — logs warning and proceeds with env vars",
+        "Azure Key Vault secrets override env vars when AZURE_KEYVAULT_URI is set",
+        "All config keys listed in the description are documented with their env var equivalents"
+      ],
+      "fileOwnership": [
+        "server/config/"
+      ]
+    },
+    {
+      "id": "task-004",
+      "title": "Implement Database Service",
+      "description": "Create server/database/db.js. Implements a DatabaseService class wrapping the pg library for PostgreSQL-only connections. Features: (1) connection pool with max 20, min 2, idleTimeoutMillis 30000, connectionTimeoutMillis 5000, statement_timeout 30000; (2) query(sql, params) method returning rows array; (3) withTransaction(fn) method that provides a client and handles BEGIN/COMMIT/ROLLBACK; (4) healthCheck() method executing 'SELECT 1' and returning { healthy: boolean, latencyMs: number }; (5) initialize() with exponential backoff retry (1s base, 30s cap, 10 attempts) for startup; (6) shutdown() calling pool.end(); (7) event listeners for pool 'error' events logging via pino. DATABASE_URL loaded from ConfigurationService. Also create server/database/schema-registry.js exporting TABLE_NAMES constant with all packer.* table name strings as a frozen object.",
+      "discipline": "data",
+      "service": "svc-database",
+      "implementsFeatures": ["feat-100", "feat-101"],
+      "dependsOn": ["task-002", "task-003"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/database/__tests__/db.test.js",
+      "acceptanceCriteria": [
+        "DatabaseService.query() executes parameterized queries using $1..$n placeholders",
+        "withTransaction() rolls back on thrown error and re-throws",
+        "healthCheck() returns { healthy: true, latencyMs: <number> } when DB is available",
+        "initialize() retries up to 10 times with exponential backoff before throwing",
+        "Unit tests mock pg.Pool and verify retry, transaction, and health logic",
+        "TABLE_NAMES contains entries for all 10 tables (users, work_sessions, activity_snapshots, status_logs, api_logs, activity_logs, user_settings, refresh_tokens, security_audit_log, error_reports) using packer.* schema prefix"
+      ],
+      "fileOwnership": [
+        "server/database/db.js",
+        "server/database/schema-registry.js",
+        "server/database/__tests__/"
+      ]
+    },
+    {
+      "id": "task-005",
+      "title": "Implement Migration Runner",
+      "description": "Create server/database/migrate.js. Wraps node-pg-migrate to run migrations programmatically on application startup. Implementation: (1) exports async runMigrations(databaseUrl) function; (2) calls node-pg-migrate with migrationsTable: 'pgmigrations', dir: path.join(__dirname, '../../migrations'), direction: 'up', count: Infinity; (3) logs migration start/success/failure with pino; (4) throws on failure so server bootstrap can abort; (5) uses the same DATABASE_URL as DatabaseService. Also create server/database/redis.js implementing RedisService: connects to Redis via ioredis using REDIS_URL from config, provides get(key)/set(key,val,ttl)/del(key)/hget/hset/hdel/smembers/sadd/srem methods, healthCheck() returning { healthy, latencyMs }, initialize() with retry, and shutdown() calling redis.quit(). Falls back to in-memory Map implementation when REDIS_URL is not set (local dev mode).",
+      "discipline": "data",
+      "service": "svc-migration-runner",
+      "implementsFeatures": ["feat-890"],
+      "dependsOn": ["task-004"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/database/__tests__/migrate.test.js",
+      "acceptanceCriteria": [
+        "runMigrations() calls node-pg-migrate with correct parameters",
+        "runMigrations() throws on migration failure",
+        "RedisService.set(key, value, 300) sets key with 5-min TTL",
+        "RedisService falls back to in-memory Map when REDIS_URL is absent (no ioredis connection error)",
+        "RedisService.healthCheck() returns latency in milliseconds",
+        "Unit tests mock ioredis and node-pg-migrate"
+      ],
+      "fileOwnership": [
+        "server/database/migrate.js",
+        "server/database/redis.js"
+      ]
+    },
+    {
+      "id": "task-006",
+      "title": "Implement User Repository",
+      "description": "Create server/repositories/user.repository.js. UserRepository class methods: findById(id), findByUsername(username), findAll({ role?, isActive? }), create({ username, passwordHash, displayName, workstationId, roles }), update(id, fields), softDelete(id) (sets is_active=false), findByRole(role) using PostgreSQL array containment operator @>. All queries use TABLE_NAMES from schema-registry. Redis cache-aside: findById and findByUsername cache results for 5 minutes (key: user:{id} and user:username:{username}); create/update/softDelete invalidate relevant cache keys. Accepts DatabaseService and RedisService as constructor arguments (dependency injection). Returns plain JS objects (not class instances). Include JSDoc types for all parameters and return values.",
+      "discipline": "data",
+      "service": "svc-user-repository",
+      "implementsFeatures": ["feat-110"],
+      "dependsOn": ["task-004", "task-005"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/repositories/__tests__/user.repository.test.js",
+      "acceptanceCriteria": [
+        "findByUsername() hits Redis cache on second call without touching DB",
+        "create() invalidates the findAll cache",
+        "findByRole('packer') uses $1 = ANY(roles) PostgreSQL syntax",
+        "softDelete() sets is_active=false and updated_at=NOW()",
+        "All methods are tested with mocked DatabaseService and RedisService",
+        "findById() returns null (not undefined) when user not found"
+      ],
+      "fileOwnership": [
+        "server/repositories/user.repository.js",
+        "server/repositories/__tests__/user.repository.test.js"
+      ]
+    },
+    {
+      "id": "task-007",
+      "title": "Implement Session Repository",
+      "description": "Create server/repositories/session.repository.js. SessionRepository class methods: create({ packerName, packerUsername, stationId, loginTime }), close(id, { logoutTime, itemsPacked, boxesPacked, activeMinutes, maintenanceMinutes, outOfWorkMinutes }), findById(id), findOpenByStation(stationId), findOpenByUsername(username), findByDateRange(startDate, endDate, { packerUsername?, stationId? }), findUnclosed() returning sessions where logout_time IS NULL, getTodayStats(packerUsername) returning aggregate counts for the current day, findRecentByPacker(packerUsername, limit). All timestamps stored as TIMESTAMPTZ. All queries use TABLE_NAMES. Accepts DatabaseService as constructor argument.",
+      "discipline": "data",
+      "service": "svc-session-repository",
+      "implementsFeatures": ["feat-120"],
+      "dependsOn": ["task-004", "task-005"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/repositories/__tests__/session.repository.test.js",
+      "acceptanceCriteria": [
+        "findUnclosed() returns only sessions where logout_time IS NULL",
+        "close() updates logout_time and all time breakdown columns atomically",
+        "getTodayStats() correctly filters by current day using CURRENT_DATE in PostgreSQL",
+        "findByDateRange() accepts ISO date strings and converts to TIMESTAMPTZ comparison",
+        "All methods tested with mocked DatabaseService"
+      ],
+      "fileOwnership": [
+        "server/repositories/session.repository.js",
+        "server/repositories/__tests__/session.repository.test.js"
+      ]
+    },
+    {
+      "id": "task-008",
+      "title": "Implement Activity and Snapshot Repositories",
+      "description": "Create server/repositories/activity.repository.js and server/repositories/snapshot.repository.js.\n\nActivityRepository methods: createActivityLog({ userId, action, data, sessionId }), createStatusLog({ sessionId, status, loggedAt }), createApiLog({ stationId, username, endpoint, method, statusCode, durationMs, requestPayload, responsePayload, error }), getActivityLogs({ userId?, sessionId?, startDate?, endDate?, cursor?, limit? }), getApiLogs({ stationId?, startDate?, endDate?, cursor?, limit? }), getStatusLogsBySession(sessionId), deleteOldPartitions(tableName, beforeDate) dropping monthly partition tables older than the given date, cursor-based pagination returning { rows, nextCursor }.\n\nSnapshotRepository methods: create({ sessionId, capturedAt, itemsPacked, boxesPacked, itemsPerMinute, status }), findBySession(sessionId), findByDateRange(startDate, endDate), deleteOlderThan(date) via batch DELETE returning count, and getLatestBySession(sessionId).\n\nBoth accept DatabaseService as constructor argument. All timestamps TIMESTAMPTZ.",
+      "discipline": "data",
+      "service": "svc-activity-repository",
+      "implementsFeatures": ["feat-130", "feat-140", "feat-160"],
+      "dependsOn": ["task-004", "task-005"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/repositories/__tests__/activity.repository.test.js",
+      "acceptanceCriteria": [
+        "getActivityLogs() with cursor returns { rows, nextCursor: null } when on last page",
+        "getActivityLogs() with cursor returns { rows, nextCursor: <uuid> } when more pages exist",
+        "createStatusLog() correctly stores status transitions with TIMESTAMPTZ",
+        "deleteOldPartitions() constructs correct DROP TABLE statement for monthly partition naming convention",
+        "deleteOlderThan() returns the count of deleted rows",
+        "All methods tested with mocked DatabaseService"
+      ],
+      "fileOwnership": [
+        "server/repositories/activity.repository.js",
+        "server/repositories/__tests__/activity.repository.test.js",
+        "server/repositories/snapshot.repository.js",
+        "server/repositories/__tests__/snapshot.repository.test.js"
+      ]
+    },
+    {
+      "id": "task-009",
+      "title": "Implement User Settings Repository",
+      "description": "Create server/repositories/user-settings.repository.js. UserSettingsRepository class methods: get(userId, settingKey) returning the JSONB value or null, set(userId, settingKey, value) performing an upsert via INSERT ... ON CONFLICT (user_id, setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW(), getAll(userId) returning all settings for a user as { [key]: value } map, delete(userId, settingKey). Accepts DatabaseService as constructor argument. All values stored as JSONB — pass objects, receive objects (no JSON.stringify/parse in callers).",
+      "discipline": "data",
+      "service": "svc-user-settings-repository",
+      "implementsFeatures": ["feat-102"],
+      "dependsOn": ["task-004", "task-005"],
+      "estimatedComplexity": "low",
+      "testingExpectation": "unit",
+      "testScope": "server/repositories/__tests__/user-settings.repository.test.js",
+      "acceptanceCriteria": [
+        "set() uses INSERT ... ON CONFLICT upsert pattern",
+        "get() returns the raw JS value (object/string/number) not a JSON string",
+        "getAll() returns a flat { settingKey: value } object",
+        "get() returns null when key does not exist for that user",
+        "All methods tested with mocked DatabaseService"
+      ],
+      "fileOwnership": [
+        "server/repositories/user-settings.repository.js",
+        "server/repositories/__tests__/user-settings.repository.test.js"
+      ]
+    },
+    {
+      "id": "task-010",
+      "title": "Implement Data Retention Manager",
+      "description": "Create server/services/retention.service.js. RetentionService class implementing scheduled data retention. Features: (1) schedule() method registering jobs via node-cron (daily at 2am UTC); (2) runRetention() method calling all individual cleanup methods; (3) dropOldApiLogPartitions() — drops monthly api_logs and activity_logs partitions older than 90 days by calling ActivityRepository.deleteOldPartitions(); (4) cleanOldSnapshots() — calls SnapshotRepository.deleteOlderThan(date) for snapshots older than 90 days; (5) cleanOldStatusLogs() — batch-deletes status_logs records older than 1 year using a loop with 1000-row batches to avoid long locks; (6) cleanOldWorkSessions() — moves work_sessions older than 1 year to packer.work_sessions_archive table (or deletes if archive disabled); (7) cleanOldSecurityAuditLogs() — deletes security_audit_log records older than 90 days; (8) All operations log counts of affected rows via pino. Accepts ActivityRepository, SnapshotRepository, and DatabaseService as constructor arguments.",
+      "discipline": "data",
+      "service": "svc-retention-manager",
+      "implementsFeatures": ["feat-150"],
+      "dependsOn": ["task-007", "task-008"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/services/__tests__/retention.service.test.js",
+      "acceptanceCriteria": [
+        "schedule() registers a cron job that triggers at 2am UTC",
+        "dropOldApiLogPartitions() calls deleteOldPartitions with a date 90 days in the past",
+        "cleanOldStatusLogs() deletes in batches of 1000 and stops when 0 rows deleted",
+        "All cleanup methods log the count of deleted/dropped items",
+        "Unit tests mock all repositories and verify correct date calculations"
+      ],
+      "fileOwnership": [
+        "server/services/retention.service.js",
+        "server/services/__tests__/retention.service.test.js"
+      ]
+    },
+    {
+      "id": "task-011",
+      "title": "Implement FCM Token Service",
+      "description": "Create server/services/fcm-token.service.js. FcmTokenService class that generates OAuth 2.0 JWT tokens for Firebase Cloud Messaging using the service account private key. Features: (1) constructor accepts config object with projectId, privateKey, clientEmail; (2) getAccessToken() checks in-memory cache (55-minute TTL), returns cached token if valid; (3) on cache miss, creates a signed JWT using jsonwebtoken with RS256 algorithm, claims: iss (clientEmail), scope (https://www.googleapis.com/auth/firebase.messaging), aud (https://oauth2.googleapis.com/token), iat, exp (1hr); (4) exchanges JWT for access token via HTTP POST to https://oauth2.googleapis.com/token; (5) caches result with 55-minute TTL; (6) FCM_PROJECT_ID, FCM_CLIENT_EMAIL, FCM_PRIVATE_KEY read from ConfigurationService (not hardcoded). Unit tests mock jsonwebtoken and https fetch.",
+      "discipline": "backend",
+      "service": "svc-fcm-token",
+      "implementsFeatures": ["feat-360"],
+      "dependsOn": ["task-003"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/services/__tests__/fcm-token.service.test.js",
+      "acceptanceCriteria": [
+        "getAccessToken() returns cached token on second call without making HTTP request",
+        "Cache expires after 55 minutes (verify with time mocking)",
+        "JWT signing uses RS256 with FCM_PRIVATE_KEY from config",
+        "FCM_PROJECT_ID is never hardcoded — always from ConfigurationService",
+        "Unit tests mock the HTTP token exchange endpoint"
+      ],
+      "fileOwnership": [
+        "server/services/fcm-token.service.js",
+        "server/services/__tests__/fcm-token.service.test.js"
+      ]
+    },
+    {
+      "id": "task-012",
+      "title": "Implement Azure AD Token Service",
+      "description": "Create server/services/azure-ad-token.service.js. AzureAdTokenService class for OAuth 2.0 client credentials token acquisition. Features: (1) constructor accepts { tenantId, clientId, clientSecret, scope } from ConfigurationService; (2) getToken() checks RedisService cache (key: azure_ad_token, TTL = token expiry minus 5 minutes); (3) on cache miss, POSTs to https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token with client_credentials grant; (4) caches token in Redis so it's shared across pods; (5) retry with exponential backoff on HTTP 5xx/network errors (max 3 attempts); (6) validateToken(token) checking expiry claim. Server-side only — the /api/azure-token frontend endpoint from the POC is removed.",
+      "discipline": "backend",
+      "service": "svc-azure-ad-token",
+      "implementsFeatures": ["feat-013", "feat-350"],
+      "dependsOn": ["task-003", "task-005"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/services/__tests__/azure-ad-token.service.test.js",
+      "acceptanceCriteria": [
+        "getToken() returns cached token from Redis on second call",
+        "Token is stored in Redis with correct TTL (expiry_in - 300 seconds)",
+        "Retry logic triggers on HTTP 500 responses (max 3 attempts with backoff)",
+        "validateToken() returns false for expired tokens",
+        "Unit tests mock fetch and RedisService"
+      ],
+      "fileOwnership": [
+        "server/services/azure-ad-token.service.js",
+        "server/services/__tests__/azure-ad-token.service.test.js"
+      ]
+    },
+    {
+      "id": "task-013",
+      "title": "Implement Notification Service",
+      "description": "Create server/services/notification.service.js. NotificationService class wrapping Firebase Cloud Messaging HTTP v1 API. Features: (1) constructor accepts FcmTokenService; (2) sendToTopic(topic, payload) — sends FCM message to topic; (3) sendToToken(deviceToken, payload) — sends to specific device; (4) retry with exponential backoff (max 3 attempts) on 5xx/network errors; (5) dead letter persistence — on final failure, calls ActivityRepository.createActivityLog({ action: 'FCM_DEAD_LETTER', data: { topic/token, payload, error } }); (6) notification templates as separate exported functions: notifyItemScanned({ packerName, itemId, stationId }), notifyBoxClosed({ packerName, boxId, itemCount, stationId }), notifyStatusChange({ stationId, username, fromStatus, toStatus }), notifySessionEvent({ stationId, username, eventType }), notifyErrorReport({ stationId, username, errorMessage }); (7) all templates build FCM data-only messages (not notification messages, for background processing). Accepts FcmTokenService and ActivityRepository as constructor arguments.",
+      "discipline": "backend",
+      "service": "svc-notification",
+      "implementsFeatures": ["feat-400", "feat-410"],
+      "dependsOn": ["task-008", "task-011"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/services/__tests__/notification.service.test.js",
+      "acceptanceCriteria": [
+        "sendToTopic() calls FCM HTTP v1 API with correct Authorization header from FcmTokenService",
+        "On 3 consecutive failures, dead letter is written to activity_logs via ActivityRepository",
+        "notifyItemScanned() produces a data-only FCM message (no notification field)",
+        "Retry backoff sleeps: 1s, 2s, 4s between attempts",
+        "Unit tests mock FcmTokenService and ActivityRepository"
+      ],
+      "fileOwnership": [
+        "server/services/notification.service.js",
+        "server/services/__tests__/notification.service.test.js"
+      ]
+    },
+    {
+      "id": "task-014",
+      "title": "Implement Time Tracking and Session Services",
+      "description": "Create server/services/time-tracking.service.js and server/services/session.service.js.\n\nTimeTrackingService: (1) calculateTimeBreakdown(statusLogs) — accepts array of { status, loggedAt } sorted by loggedAt ASC; iterates transitions accumulating duration per status category (active, maintenance, out_of_work); returns { activeMinutes, maintenanceMinutes, outOfWorkMinutes } as NUMERIC(10,2)-compatible values; handles edge cases: single log entry, logs spanning midnight, timezone-safe TIMESTAMPTZ arithmetic; (2) all time math uses Date objects not string parsing.\n\nSessionService: (1) constructor accepts SessionRepository, ActivityRepository, SnapshotRepository, TimeTrackingService; (2) startSession({ packerName, packerUsername, stationId }) — creates session via SessionRepository, logs initial 'active' status via ActivityRepository.createStatusLog(); (3) closeSession(sessionId, { itemsPacked, boxesPacked }) — loads status logs, calculates time breakdown, closes session in DB, saves snapshot, logs final metrics to ActivityRepository; (4) saveSnapshot(sessionId, { itemsPacked, boxesPacked, itemsPerMinute, status }) — delegates to SnapshotRepository; (5) closeUnclosedSessions() — called on startup, loads all open sessions via SessionRepository.findUnclosed(), closes each with zero-time calculations.",
+      "discipline": "backend",
+      "service": "svc-time-tracking",
+      "implementsFeatures": ["feat-310", "feat-320"],
+      "dependsOn": ["task-007", "task-008"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "unit",
+      "testScope": "server/services/__tests__/time-tracking.service.test.js",
+      "acceptanceCriteria": [
+        "calculateTimeBreakdown() returns correct minutes for a 2-log sequence (active → maintenance)",
+        "calculateTimeBreakdown() handles timezone-offset timestamps correctly (UTC vs local)",
+        "calculateTimeBreakdown() returns { activeMinutes: 0, maintenanceMinutes: 0, outOfWorkMinutes: 0 } for empty logs",
+        "closeSession() saves snapshot and closes session atomically using withTransaction",
+        "closeUnclosedSessions() calls closeSession() for each session found by findUnclosed()",
+        "Unit tests for time tracking include at least 5 scenarios (normal, midnight-spanning, timezone, empty, single-log)"
+      ],
+      "fileOwnership": [
+        "server/services/time-tracking.service.js",
+        "server/services/__tests__/time-tracking.service.test.js",
+        "server/services/session.service.js",
+        "server/services/__tests__/session.service.test.js"
+      ]
+    },
+    {
+      "id": "task-015",
+      "title": "Implement Authentication and Authorization Services",
+      "description": "Create server/services/auth.service.js and server/middleware/auth.middleware.js.\n\nAuthService: (1) constructor accepts UserRepository, DatabaseService (for refresh_tokens), RedisService, SecurityAuditService; (2) login({ username, password, workstationId }) — calls UserRepository.findByUsername, uses bcrypt.compare (cost 12) for password verification, generates JWT access token (15min, HS256, claims: sub, username, roles, workstationId) and refresh token (8hr, different secret), stores refresh token hash in packer.refresh_tokens, logs audit event; (3) refresh(refreshToken) — loads from packer.refresh_tokens by hash, verifies not expired, issues new access token, rotates refresh token (delete old, insert new); (4) logout(refreshToken) — deletes from refresh_tokens, adds access token jti to Redis denylist with TTL; (5) verifyAccessToken(token) — verifies JWT signature and expiry, checks Redis denylist.\n\nAuthMiddleware: (1) authenticate() — Express middleware extracting Bearer token from Authorization header, calling AuthService.verifyAccessToken(), attaching user to req.user; (2) authorize(...roles) — Express middleware checking req.user.roles includes at least one of the required roles, returning 403 if not; (3) Both return structured JSON errors { error, message }.",
+      "discipline": "backend",
+      "service": "svc-authentication",
+      "implementsFeatures": ["feat-005", "feat-300"],
+      "dependsOn": ["task-006", "task-005"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "unit",
+      "testScope": "server/services/__tests__/auth.service.test.js",
+      "acceptanceCriteria": [
+        "login() returns { accessToken, user: { id, username, roles, workstationId } } on valid credentials",
+        "login() returns null (not throws) on wrong password",
+        "refresh() returns new accessToken and rotates refresh token in DB",
+        "logout() adds access token JTI to Redis denylist",
+        "authenticate() middleware returns 401 with { error: 'Unauthorized' } on missing/invalid token",
+        "authorize('supervisor') returns 403 when req.user.roles contains only ['packer']",
+        "bcrypt.compare is called (not bcrypt.compareSync) to avoid blocking the event loop",
+        "Unit tests mock UserRepository, DatabaseService, and RedisService"
+      ],
+      "fileOwnership": [
+        "server/services/auth.service.js",
+        "server/services/__tests__/auth.service.test.js",
+        "server/middleware/auth.middleware.js",
+        "server/middleware/__tests__/auth.middleware.test.js"
+      ]
+    },
+    {
+      "id": "task-016",
+      "title": "Implement Security Audit Service",
+      "description": "Create server/services/security-audit.service.js. SecurityAuditService class: (1) constructor accepts DatabaseService; (2) log({ eventType, userId, username, ipAddress, details }) — inserts into packer.security_audit_log; (3) Event types enum (exported constants): LOGIN_SUCCESS, LOGIN_FAILURE, LOGOUT, TOKEN_REFRESH, AUTH_DENIED, RATE_LIMIT_HIT, USER_CREATED, USER_UPDATED, USER_DELETED, WEBSOCKET_AUTH, WEBSOCKET_AUTH_FAILED; (4) getAuditLogs({ eventType?, userId?, startDate?, endDate?, limit?, offset? }) — paginated query of security_audit_log ordered by occurred_at DESC; (5) All log() calls are fire-and-forget (never awaited by callers, failure logged but not propagated).",
+      "discipline": "backend",
+      "service": "svc-audit-logging",
+      "implementsFeatures": ["feat-300", "feat-003"],
+      "dependsOn": ["task-004"],
+      "estimatedComplexity": "low",
+      "testingExpectation": "unit",
+      "testScope": "server/services/__tests__/security-audit.service.test.js",
+      "acceptanceCriteria": [
+        "log() inserts a record to security_audit_log with all provided fields",
+        "getAuditLogs() returns paginated results ordered by occurred_at DESC",
+        "log() failure does not propagate exceptions (caught internally, warning logged)",
+        "All event type constants are exported and used consistently",
+        "Unit tests mock DatabaseService.query()"
+      ],
+      "fileOwnership": [
+        "server/services/security-audit.service.js",
+        "server/services/__tests__/security-audit.service.test.js"
+      ]
+    },
+    {
+      "id": "task-017",
+      "title": "Implement Station State Service",
+      "description": "Create server/services/station-state.service.js. StationStateService class replacing the POC in-memory Map with Redis-backed storage. Features: (1) constructor accepts RedisService; (2) Redis key strategy: station data stored as Redis Hash at key station:{stationId}, all active station IDs in a Redis Set at key stations:active; (3) set(stationId, stateObject) — serializes stateObject fields as Hash, adds stationId to stations:active Set, sets 24h TTL on the Hash key; (4) get(stationId) — HGETALL from Redis, parses numeric fields, returns null if not found; (5) delete(stationId) — deletes Hash key, removes from stations:active Set; (6) getAll() — SMEMBERS stations:active, pipeline GET for all, returns array; (7) findByUsername(username) — getAll() then filter by username field; (8) Falls back to in-memory Map for all operations when RedisService is in fallback mode (no Redis connection). Station state shape: { stationId, username, displayName, status, itemsPacked, boxesPacked, itemsPerMinute, needsHelp, helpMessage, hasMessage, message, lastUpdate }.",
+      "discipline": "backend",
+      "service": "svc-station-state",
+      "implementsFeatures": ["feat-250"],
+      "dependsOn": ["task-005"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/services/__tests__/station-state.service.test.js",
+      "acceptanceCriteria": [
+        "set() stores stationId in stations:active Redis Set",
+        "get() returns null for unknown stationId",
+        "getAll() returns array of all active station state objects",
+        "findByUsername() returns the station for a given username or null",
+        "delete() removes station from both Hash and Set",
+        "Falls back to in-memory Map when RedisService is unavailable (no exception thrown)",
+        "24h TTL is applied to station Hash keys",
+        "Unit tests cover both Redis-backed and in-memory fallback paths"
+      ],
+      "fileOwnership": [
+        "server/services/station-state.service.js",
+        "server/services/__tests__/station-state.service.test.js"
+      ]
+    },
+    {
+      "id": "task-018",
+      "title": "Implement Express Middleware Pipeline",
+      "description": "Create server/middleware/ modules:\n(1) cors.middleware.js — configures express cors() with { origin: corsAllowedOrigins.split(','), methods: ['GET','POST','PUT','DELETE','OPTIONS'], credentials: true } where corsAllowedOrigins comes from ConfigurationService;\n(2) request-logger.middleware.js — pino-http middleware generating a correlation ID (UUID v4) per request, attaching to req.correlationId and response header X-Correlation-ID, logging method, url, statusCode, responseTime;\n(3) validation.middleware.js — factory function validateBody(zodSchema) returning an Express middleware that calls schema.safeParse(req.body) and returns 400 with { error: 'Validation Error', details: zodErrors } on failure;\n(4) error-handler.middleware.js — global Express error handler converting known error types (ZodError, AuthError, NotFoundError) to structured JSON responses { error, message, details? }, defaulting to 500 for unknown errors, never leaking stack traces in production;\n(5) rate-limit.middleware.js — Redis-backed rate limiters using rate-limit-redis + express-rate-limit: authLimiter (5/15min), userCreationLimiter (10/hr), tokenRefreshLimiter (10/15min), errorReportingLimiter (20/15min), apiLimiter (100/15min). Each returns 429 with { error: 'Too Many Requests', retryAfter } and logs a RATE_LIMIT_HIT audit event;\n(6) security-headers.middleware.js — Helmet.js with CSP (self + wss: for WebSocket + unsafe-inline for styles), HSTS 1 year, X-Frame-Options DENY.",
+      "discipline": "backend",
+      "service": "svc-middleware-pipeline",
+      "implementsFeatures": ["feat-002", "feat-003"],
+      "dependsOn": ["task-003", "task-005", "task-016"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/middleware/__tests__/",
+      "acceptanceCriteria": [
+        "validateBody(z.object({name: z.string()})) returns 400 when body has missing name",
+        "validateBody() passes req to next() when body is valid",
+        "error-handler returns 500 without stack trace when NODE_ENV=production",
+        "authLimiter blocks 6th request within 15-minute window",
+        "CORS middleware returns 403 for origin not in CORS_ALLOWED_ORIGINS",
+        "X-Correlation-ID header present on all responses",
+        "Unit tests for each middleware module"
+      ],
+      "fileOwnership": [
+        "server/middleware/cors.middleware.js",
+        "server/middleware/request-logger.middleware.js",
+        "server/middleware/validation.middleware.js",
+        "server/middleware/error-handler.middleware.js",
+        "server/middleware/rate-limit.middleware.js",
+        "server/middleware/security-headers.middleware.js",
+        "server/middleware/__tests__/"
+      ]
+    },
+    {
+      "id": "task-019",
+      "title": "Implement WebSocket Authentication Middleware",
+      "description": "Create server/middleware/websocket-auth.middleware.js. Socket.IO middleware function for the connection handshake: (1) extracts JWT from socket.handshake.auth.token; (2) calls AuthService.verifyAccessToken(token); (3) on success, attaches decoded user to socket.user = { id, username, roles, workstationId }; (4) on failure (missing token, expired, invalid, denylisted), calls next(new Error('Authentication failed')) causing Socket.IO to reject the connection; (5) logs WEBSOCKET_AUTH or WEBSOCKET_AUTH_FAILED event via SecurityAuditService; (6) createEventAuthMiddleware(...requiredRoles) — factory returning a function that checks socket.user.roles for supervisor/admin operations, calling callback with error if unauthorized. Accepts AuthService and SecurityAuditService as arguments.",
+      "discipline": "backend",
+      "service": "svc-websocket-auth",
+      "implementsFeatures": ["feat-300"],
+      "dependsOn": ["task-015", "task-016"],
+      "estimatedComplexity": "low",
+      "testingExpectation": "unit",
+      "testScope": "server/middleware/__tests__/websocket-auth.middleware.test.js",
+      "acceptanceCriteria": [
+        "Missing token calls next(Error) with 'Authentication failed' message",
+        "Valid JWT attaches decoded user to socket.user",
+        "Expired JWT calls next(Error)",
+        "createEventAuthMiddleware('supervisor') calls callback with error when user has role 'packer'",
+        "WEBSOCKET_AUTH_FAILED audit event logged on rejection",
+        "Unit tests mock AuthService.verifyAccessToken()"
+      ],
+      "fileOwnership": [
+        "server/middleware/websocket-auth.middleware.js",
+        "server/middleware/__tests__/websocket-auth.middleware.test.js"
+      ]
+    },
+    {
+      "id": "task-020",
+      "title": "Implement Health Check Service",
+      "description": "Create server/routes/health.routes.js and server/services/health.service.js. HealthService: (1) checkDatabase() — calls DatabaseService.healthCheck(), returns { healthy, latencyMs }; (2) checkRedis() — calls RedisService.healthCheck(), returns { healthy, latencyMs }; (3) checkServiceAccounts() — verifies FCM_CLIENT_EMAIL config key is set; (4) getStatus() — calls all checks, returns overall healthy=true only if DB + Redis are healthy. Health routes: (1) GET /health — overall status, returns 200 { status: 'ok', uptime, timestamp } or 503 { status: 'degraded', checks }; (2) GET /health/live — liveness, always returns 200 { status: 'ok' } (never blocks on DB); (3) GET /health/ready — readiness, returns 200 only if getStatus().healthy, else 503 with check details. Routes registered without authentication middleware.",
+      "discipline": "backend",
+      "service": "svc-health-check",
+      "implementsFeatures": ["feat-004"],
+      "dependsOn": ["task-004", "task-005"],
+      "estimatedComplexity": "low",
+      "testingExpectation": "unit",
+      "testScope": "server/routes/__tests__/health.routes.test.js",
+      "acceptanceCriteria": [
+        "GET /health/live returns 200 even when database is down",
+        "GET /health/ready returns 503 when DatabaseService.healthCheck() returns { healthy: false }",
+        "GET /health returns { status: 'ok', uptime: <number> } when all checks pass",
+        "Health routes respond without JWT token in Authorization header",
+        "Unit tests use supertest to test route handlers with mocked services"
+      ],
+      "fileOwnership": [
+        "server/routes/health.routes.js",
+        "server/services/health.service.js",
+        "server/routes/__tests__/health.routes.test.js"
+      ]
+    },
+    {
+      "id": "task-021",
+      "title": "Implement User Management Routes",
+      "description": "Create server/routes/users.routes.js and Zod validation schemas. Express Router with: (1) GET /api/users — admin/supervisor only, calls UserRepository.findAll(), supports ?role= query param for role filtering; (2) POST /api/users — admin only, rate-limited with userCreationLimiter, validates body with Zod: { username: z.string().min(2).max(100), password: z.string().min(6), displayName: z.string(), workstationId: z.string().optional(), roles: z.array(z.enum(['packer','supervisor','admin'])).min(1) }, hashes password with bcrypt (cost 12), calls UserRepository.create(), logs USER_CREATED audit event; (3) PUT /api/users/:userId — admin only, validates partial user update body, hashes new password if provided, calls UserRepository.update(); (4) DELETE /api/users/:userId — admin only, calls UserRepository.softDelete(), logs USER_DELETED; (5) All routes protected by authenticate() + appropriate authorize() middleware; (6) Returns 404 when user not found.",
+      "discipline": "backend",
+      "service": "svc-user-management",
+      "implementsFeatures": ["feat-006"],
+      "dependsOn": ["task-006", "task-015", "task-016", "task-018"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/routes/__tests__/users.routes.test.js",
+      "acceptanceCriteria": [
+        "POST /api/users with missing password returns 400 with validation error details",
+        "POST /api/users with password 'abc' (< 6 chars) returns 400",
+        "DELETE /api/users/:userId returns 404 when userId does not exist",
+        "GET /api/users called by a packer-role user returns 403",
+        "POST /api/users stores bcrypt hash (not plaintext) in DB",
+        "USER_CREATED audit event logged with correct userId and username",
+        "Unit tests mock UserRepository, AuthService, and SecurityAuditService"
+      ],
+      "fileOwnership": [
+        "server/routes/users.routes.js",
+        "server/routes/__tests__/users.routes.test.js"
+      ]
+    },
+    {
+      "id": "task-022",
+      "title": "Implement Authentication Routes",
+      "description": "Create server/routes/auth.routes.js. Express Router with: (1) POST /auth/login — rate-limited by authLimiter, Zod validation: { username: z.string(), password: z.string(), workstationId: z.string().optional() }, calls AuthService.login(), on success returns 200 { accessToken, user } and sets refresh token in HttpOnly Secure SameSite=Strict cookie named 'refreshToken' with maxAge=8hr; on failure returns 401 { error: 'Invalid credentials' }; logs LOGIN_SUCCESS or LOGIN_FAILURE audit event with IP; (2) POST /auth/refresh — reads 'refreshToken' cookie, calls AuthService.refresh(), returns new accessToken or 401; (3) POST /auth/logout — rate-limited, calls AuthService.logout(), clears refreshToken cookie; (4) All routes at /auth/* prefix (not /api/*) so they are not caught by general auth middleware.",
+      "discipline": "backend",
+      "service": "svc-authentication",
+      "implementsFeatures": ["feat-005", "feat-300"],
+      "dependsOn": ["task-015", "task-016", "task-018"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/routes/__tests__/auth.routes.test.js",
+      "acceptanceCriteria": [
+        "POST /auth/login with valid credentials returns { accessToken, user } and sets refreshToken cookie",
+        "POST /auth/login with wrong password returns 401 (not 403)",
+        "POST /auth/login with missing username returns 400 validation error",
+        "POST /auth/refresh with valid cookie returns new accessToken",
+        "POST /auth/logout clears refreshToken cookie (Max-Age=0)",
+        "6th POST /auth/login within 15 minutes returns 429",
+        "Unit tests mock AuthService and SecurityAuditService"
+      ],
+      "fileOwnership": [
+        "server/routes/auth.routes.js",
+        "server/routes/__tests__/auth.routes.test.js"
+      ]
+    },
+    {
+      "id": "task-023",
+      "title": "Implement Reports Routes",
+      "description": "Create server/routes/reports.routes.js. Express Router (all routes supervisor/admin only via authenticate() + authorize('supervisor','admin')): (1) GET /api/reports/daily-summary?date=YYYY-MM-DD — calls SessionRepository.findByDateRange, aggregates per packer: sessionsCount, totalItemsPacked, totalBoxesPacked, avgItemsPerMinute, totalActiveMinutes; (2) GET /api/reports/packer-history?username=X&startDate=Y&endDate=Z — calls SessionRepository.findByDateRange filtered by username, returns per-session breakdown with time splits; (3) GET /api/reports/packers — calls UserRepository.findByRole('packer'), returns list with display names; (4) GET /api/reports/date-range-summary?startDate=Y&endDate=Z — aggregate summary across all packers for date range. Zod validation on all query params. Returns structured JSON arrays.",
+      "discipline": "backend",
+      "service": "svc-reports",
+      "implementsFeatures": ["feat-007", "feat-008"],
+      "dependsOn": ["task-006", "task-007", "task-015", "task-018"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/routes/__tests__/reports.routes.test.js",
+      "acceptanceCriteria": [
+        "GET /api/reports/daily-summary?date=2026-01-15 returns array of packer summaries",
+        "Missing date query param returns 400 validation error",
+        "Packer-role user calling any /api/reports/* returns 403",
+        "daily-summary correctly calculates avgItemsPerMinute from session data",
+        "Unit tests mock SessionRepository and UserRepository"
+      ],
+      "fileOwnership": [
+        "server/routes/reports.routes.js",
+        "server/routes/__tests__/reports.routes.test.js"
+      ]
+    },
+    {
+      "id": "task-024",
+      "title": "Implement Logging and Error Reporting Routes",
+      "description": "Create server/routes/logs.routes.js and server/routes/error-report.routes.js.\n\nLogs routes (authenticate() required, supervisor for GET): (1) POST /api/logs/api — validates body with Zod: { stationId, username, endpoint, method, statusCode, durationMs, requestPayload?, responsePayload?, error? }, calls ActivityRepository.createApiLog(); (2) GET /api/logs/api?stationId=&startDate=&endDate=&cursor=&limit= — supervisor/admin only, calls ActivityRepository.getApiLogs() with cursor pagination; (3) POST /api/logs/activity — packer/supervisor/admin, Zod validation: { userId, action, data?, sessionId? }, calls ActivityRepository.createActivityLog(); (4) GET /api/logs/activity — supervisor/admin, calls ActivityRepository.getActivityLogs() with cursor pagination.\n\nError report route: (1) POST /report-issue — rate-limited by errorReportingLimiter, no auth required (anonymous error reporting), Zod validation: { stationId?, username?, errorMessage: z.string(), stackTrace?, component?, context? }, inserts into packer.error_reports via DatabaseService directly, calls NotificationService.notifyErrorReport() if configured.",
+      "discipline": "backend",
+      "service": "svc-logging",
+      "implementsFeatures": ["feat-009", "feat-010", "feat-011", "feat-012"],
+      "dependsOn": ["task-008", "task-013", "task-015", "task-018"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/routes/__tests__/logs.routes.test.js",
+      "acceptanceCriteria": [
+        "POST /api/logs/api with valid body returns 201",
+        "GET /api/logs/api returns { rows, nextCursor } structure",
+        "GET /api/logs/api as packer-role returns 403",
+        "POST /report-issue with no auth header returns 201 (not 401)",
+        "POST /report-issue inserts record to error_reports table",
+        "21st POST /report-issue within 15 minutes returns 429",
+        "Unit tests mock ActivityRepository, DatabaseService, NotificationService"
+      ],
+      "fileOwnership": [
+        "server/routes/logs.routes.js",
+        "server/routes/__tests__/logs.routes.test.js",
+        "server/routes/error-report.routes.js",
+        "server/routes/__tests__/error-report.routes.test.js"
+      ]
+    },
+    {
+      "id": "task-025",
+      "title": "Implement Audit Log Route and MES Proxy Routes",
+      "description": "Create server/routes/audit.routes.js and server/routes/mes-proxy.routes.js.\n\nAudit routes: (1) GET /api/audit-logs — admin only via authenticate() + authorize('admin'), Zod validation on query params: eventType?, userId?, startDate?, endDate?, limit? (default 50, max 500), offset?. Calls SecurityAuditService.getAuditLogs(). Returns { total, rows }.\n\nMES Proxy routes: (1) ALL /api/services/* — authenticate() required (any role), calls AzureAdTokenService.getToken(), forwards request to MES_API_BASE_URL + path with Bearer token and Ocp-Apim-Subscription-Key header from config; (2) timeout: 30s (AbortController); (3) retry: 2 retries with 500ms backoff on 5xx; (4) circuit breaker: after 5 consecutive failures, return 503 for 30s before retrying; (5) forward response status code and body as-is to client; (6) on circuit breaker open, return { error: 'Service temporarily unavailable', retryAfter: 30 }.",
+      "discipline": "backend",
+      "service": "svc-mes-proxy",
+      "implementsFeatures": ["feat-013", "feat-014"],
+      "dependsOn": ["task-012", "task-015", "task-016", "task-018"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/routes/__tests__/mes-proxy.routes.test.js",
+      "acceptanceCriteria": [
+        "GET /api/audit-logs as supervisor-role returns 403",
+        "ALL /api/services/* forwards the correct Authorization: Bearer {token} header",
+        "ALL /api/services/* forwards Ocp-Apim-Subscription-Key header from config",
+        "5 consecutive MES 500 errors triggers circuit breaker returning 503",
+        "Circuit breaker resets after 30s and allows next request through",
+        "Unit tests mock AzureAdTokenService and fetch"
+      ],
+      "fileOwnership": [
+        "server/routes/audit.routes.js",
+        "server/routes/__tests__/audit.routes.test.js",
+        "server/routes/mes-proxy.routes.js",
+        "server/routes/__tests__/mes-proxy.routes.test.js"
+      ]
+    },
+    {
+      "id": "task-026",
+      "title": "Implement Socket.IO Event Handlers",
+      "description": "Create server/websocket/socket-handlers.js. Implements all WebSocket event handlers registered on an authenticated Socket.IO namespace (using WebSocket auth middleware). Define Zod schemas for all event payloads. Handlers:\n(1) register-station — Zod: { stationId, username, displayName }; checks for duplicate packer via StationStateService.findByUsername(); if found, emits error to new socket; calls SessionService.startSession(); sets station state; broadcasts all-stations to supervisor room;\n(2) station-status — Zod: { stationId, status, itemsPacked, boxesPacked, itemsPerMinute }; updates station state; calls ActivityRepository.createStatusLog() and createActivityLog(); broadcasts;\n(3) request-help — Zod: { stationId, message? }; sets needsHelp=true in station state; broadcasts;\n(4) clear-help — clears needsHelp; broadcasts;\n(5) maintenance — Zod: { stationId, active: boolean }; updates status; creates status log;\n(6) out-of-work — Zod: { stationId, active: boolean }; updates status; creates status log;\n(7) supervisor-message — Zod: { targetUsername, message }; authorize('supervisor','admin') check; finds station by username; emits 'message' event to target socket; sets hasMessage=true in state;\n(8) acknowledge-message — clears message state;\n(9) get-all-stations — authorize('supervisor','admin'); returns StationStateService.getAll();\n(10) disconnect — calls SessionService.closeSession() for station's open session; deletes from StationStateService; broadcasts.",
+      "discipline": "backend",
+      "service": "svc-socket-handlers",
+      "implementsFeatures": ["feat-210", "feat-220", "feat-230", "feat-240", "feat-260", "feat-270", "feat-280"],
+      "dependsOn": ["task-014", "task-017", "task-019"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "unit",
+      "testScope": "server/websocket/__tests__/socket-handlers.test.js",
+      "acceptanceCriteria": [
+        "register-station with duplicate username emits error event and does not create session",
+        "station-status with invalid payload (missing stationId) emits Zod validation error",
+        "supervisor-message from a packer-role socket emits authorization error",
+        "disconnect handler calls SessionService.closeSession() and broadcasts updated state",
+        "get-all-stations broadcasts array from StationStateService.getAll()",
+        "Unit tests use socket.io mock/test utilities with mocked services"
+      ],
+      "fileOwnership": [
+        "server/websocket/socket-handlers.js",
+        "server/websocket/__tests__/socket-handlers.test.js"
+      ]
+    },
+    {
+      "id": "task-027",
+      "title": "Implement Observability (pino logging + Prometheus metrics)",
+      "description": "Create server/observability/ directory with:\n(1) logger.js — pino logger with { level: config.get('LOG_LEVEL', 'info'), base: { service: 'is-packer' }, timestamp: pino.stdTimeFunctions.isoTime, formatters: { level: (label) => ({ level: label }) } }; export as default singleton; also export child(bindings) for creating child loggers;\n(2) metrics.js — prom-client registry with default metrics enabled; exported Histograms/Counters/Gauges: http_request_duration_ms (labels: method, route, status), websocket_connections_total (gauge), websocket_events_total (counter, label: event), station_count_active (gauge), boxes_packed_total (counter), items_packed_total (counter), db_query_duration_ms (histogram); exported recordHttpRequest(method, route, status, durationMs) helper; exported GET /metrics route handler using register.metrics();\n(3) tracing.js — OpenTelemetry auto-instrumentation setup with @opentelemetry/auto-instrumentations-node, exporter to OTEL_EXPORTER_OTLP_ENDPOINT env var (if set), graceful no-op when endpoint not configured.\n(4) Instrument DatabaseService.query() to record db_query_duration_ms.",
+      "discipline": "backend",
+      "service": "svc-observability",
+      "implementsFeatures": ["feat-009", "feat-010", "feat-011"],
+      "dependsOn": ["task-003", "task-004"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "unit",
+      "testScope": "server/observability/__tests__/",
+      "acceptanceCriteria": [
+        "logger.js exports a pino instance with level configurable via LOG_LEVEL env var",
+        "GET /metrics returns 200 with Content-Type: text/plain and prom-client output",
+        "http_request_duration_ms histogram is registered with method/route/status labels",
+        "tracing.js initializes without error when OTEL_EXPORTER_OTLP_ENDPOINT is unset",
+        "Unit tests verify pino logger and metric registration"
+      ],
+      "fileOwnership": [
+        "server/observability/logger.js",
+        "server/observability/metrics.js",
+        "server/observability/tracing.js",
+        "server/observability/__tests__/"
+      ]
+    },
+    {
+      "id": "task-028",
+      "title": "Implement Server Bootstrap",
+      "description": "Create server/server.js as the main application entry point. Orchestrates initialization in correct dependency order: (1) Load ConfigurationService.initialize(); (2) Initialize pino logger and OpenTelemetry tracing; (3) Run database migrations via runMigrations(); (4) Initialize DatabaseService (with retry); (5) Initialize RedisService; (6) Instantiate all repositories (UserRepository, SessionRepository, ActivityRepository, SnapshotRepository, UserSettingsRepository); (7) Instantiate all services in dependency order (SecurityAuditService, FcmTokenService, AzureAdTokenService, NotificationService, AuthService, TimeTrackingService, SessionService, StationStateService, RetentionService, HealthService); (8) Build Express app: apply security headers, CORS, pino-http, body parser (limit 1mb), rate limiters, register all routers (/auth, /api/users, /api/reports, /api/logs, /report-issue, /api/audit-logs, /api/services, /health, /metrics), register error handler; (9) Create HTTP server; (10) Initialize Socket.IO with CORS config and Redis adapter (socket.io-redis); register WebSocket auth middleware; register socket handlers; (11) Call SessionService.closeUnclosedSessions(); (12) Start RetentionService.schedule(); (13) Listen on PORT (default 3002); (14) Graceful shutdown handler on SIGTERM/SIGINT: stop accepting connections, drain Socket.IO, close DB pool, quit Redis.",
+      "discipline": "backend",
+      "service": "svc-server-bootstrap",
+      "implementsFeatures": ["feat-001", "feat-200"],
+      "dependsOn": ["task-018", "task-019", "task-020", "task-021", "task-022", "task-023", "task-024", "task-025", "task-026", "task-027", "task-010"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "integration",
+      "testScope": "server/__tests__/server.integration.test.js",
+      "acceptanceCriteria": [
+        "Server starts without error when all required config is set",
+        "Graceful shutdown completes within 10 seconds on SIGTERM",
+        "Server refuses to start if database migrations fail",
+        "Socket.IO and HTTP server both listening on same port",
+        "All routes respond (not 404) per the design interfaces"
+      ],
+      "fileOwnership": [
+        "server/server.js"
+      ]
+    },
+    {
+      "id": "task-029",
+      "title": "Build Shared Frontend Library (@packing/shared)",
+      "description": "Create packages/shared/. This is the @packing/shared npm workspace package consumed by both frontend apps.\n\npackage.json: name: @packing/shared, main: src/index.js, no framework peer dependencies beyond react.\n\nModules to implement:\n(1) src/websocket/events.js — exported frozen constants for all Socket.IO event names: REGISTER_STATION, STATION_STATUS, REQUEST_HELP, CLEAR_HELP, MAINTENANCE, OUT_OF_WORK, SUPERVISOR_MESSAGE, ACKNOWLEDGE_MESSAGE, GET_ALL_STATIONS, ALL_STATIONS, STATION_REGISTERED, MESSAGE_RECEIVED, HELP_CLEARED, ERROR with JSDoc payload shape comments;\n(2) src/websocket/client.js — WebSocketClient class wrapping socket.io-client: constructor(url, options), connect(authToken) establishing connection with auth.token, disconnect(), emit(event, data), on(event, handler), off(event, handler), auto-reconnect (infinite), onReconnect callback;\n(3) src/api/client.js — loggedFetch(url, options) wrapping fetch: injects Authorization: Bearer header from token store, 30s AbortController timeout, retry on 5xx/network errors (max 2 retries, 1s backoff), on 401 calls refreshAccessToken() then retries once, logs performance via POST /api/logs/api;\n(4) src/api/auth.js — login(username, password, workstationId), refreshToken(), logout() calling /auth/* endpoints;\n(5) src/api/endpoints.js — all API endpoint paths as constants;\n(6) src/utils/formatters.js — formatDateTime, formatDuration, formatItemsPerMinute, formatStatus;\n(7) src/utils/validators.js — validateBarcode, validateUsername, validateStation;\n(8) src/hooks/useToast.js — React hook for toast notification state;\n(9) src/hooks/useLocalStorage.js — React hook for localStorage with JSON serialization;\n(10) src/contexts/AuthContext.jsx — React context provider managing accessToken, user, login/logout, 401 auto-refresh;\n(11) src/contexts/WebSocketContext.jsx — React context provider creating a single WebSocketClient per app;\n(12) src/components/ErrorBoundary.jsx — React class component for error boundary;\n(13) src/error-reporter.js — batches errors (max 5/10s) and POSTs to /report-issue;\n(14) src/index.js — re-exports all public API.",
+      "discipline": "frontend",
+      "service": "svc-shared-lib",
+      "implementsFeatures": ["feat-700", "feat-710", "feat-720", "feat-730", "feat-740", "feat-750", "feat-760", "feat-770"],
+      "dependsOn": ["task-001"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "unit",
+      "testScope": "packages/shared/__tests__/",
+      "acceptanceCriteria": [
+        "All event constants exported from src/websocket/events.js are strings matching the backend handler names",
+        "loggedFetch() retries on 503 and succeeds on 3rd attempt (mock test)",
+        "loggedFetch() calls refreshToken() on 401 and retries the original request",
+        "AuthContext.logout() clears accessToken from memory and calls auth.logout()",
+        "ErrorBoundary renders fallback UI when child component throws",
+        "error-reporter.js batches multiple errors and POSTs once per 10s window",
+        "useToast() returns { toasts, addToast, removeToast }",
+        "Unit tests use vitest with React Testing Library"
+      ],
+      "fileOwnership": [
+        "packages/shared/"
+      ]
+    },
+    {
+      "id": "task-030",
+      "title": "Build Packer Station Application",
+      "description": "Create packages/packer-app/. React 18 + Vite 5 SPA served at /.\n\npackage.json: depends on @packing/shared (workspace), react 18, react-dom, socket.io-client.\nvite.config.js: base: '/', outDir: 'dist', manualChunks: { vendor: ['react','react-dom'], socket: ['socket.io-client'] }.\n\nApplication structure:\n(1) src/main.jsx — React root with AuthProvider, WebSocketProvider, NotificationProvider, ErrorBoundary;\n(2) src/App.jsx — main component: renders LoginScreen or PackerDashboard based on auth state;\n(3) src/components/LoginScreen.jsx — username/password form calling auth.login(), displays validation errors;\n(4) src/components/PackerDashboard.jsx — main working view with sidebar and scan interface;\n(5) src/components/ScanInterface.jsx — barcode input, item matching display;\n(6) src/components/ItemsTable.jsx — current picklist items with status;\n(7) src/components/CurrentBoxTable.jsx — items in current box;\n(8) src/components/PackedBoxesTable.jsx — completed boxes list;\n(9) src/components/HelpModal.jsx (lazy) — help request form;\n(10) src/components/ActivityLogsModal.jsx (lazy) — recent activity display;\n(11) src/hooks/usePackerSession.js — manages packer login state, WebSocket registration, help requests, logout;\n(12) src/hooks/usePicklistManagement.js — loads and tracks picklist from MES API;\n(13) src/hooks/useBoxManagement.js — useReducer-based box state: ADD_ITEM, CLOSE_BOX, NEW_BOX;\n(14) src/hooks/useItemScanning.js — barcode parse, validate against picklist, trigger notifications;\n(15) src/utils/barcode.js — parseBarcode(raw) returning { itemId, quantity };\n(16) src/utils/formatters.js — packer-specific formatters re-exporting from @packing/shared where possible.",
+      "discipline": "frontend",
+      "service": "svc-packer-app",
+      "implementsFeatures": ["feat-500", "feat-510", "feat-520", "feat-530", "feat-540", "feat-550", "feat-560"],
+      "dependsOn": ["task-029"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "unit",
+      "testScope": "packages/packer-app/__tests__/",
+      "acceptanceCriteria": [
+        "LoginScreen renders and submits username/password form",
+        "LoginScreen displays error on failed login",
+        "useBoxManagement ADD_ITEM action adds item to currentBox.items",
+        "useBoxManagement CLOSE_BOX action moves items to packedBoxes and resets currentBox",
+        "useItemScanning matches barcode to picklist item and adds to box",
+        "usePackerSession calls WebSocket register-station on login",
+        "npm run build in packages/packer-app/ completes without errors",
+        "Unit tests use vitest + React Testing Library"
+      ],
+      "fileOwnership": [
+        "packages/packer-app/"
+      ]
+    },
+    {
+      "id": "task-031",
+      "title": "Build Supervisor Dashboard Application",
+      "description": "Create packages/supervisor-app/. React 18 + Vite 5 SPA served at /supervisor/.\n\npackage.json: depends on @packing/shared (workspace), react 18, react-dom, recharts, socket.io-client.\nvite.config.js: base: '/supervisor/', outDir: 'dist', manualChunks: { vendor: ['react','react-dom'], charts: ['recharts'], socket: ['socket.io-client'] }.\n\nApplication structure:\n(1) src/main.jsx — React root with AuthProvider, WebSocketProvider, NotificationProvider, ErrorBoundary;\n(2) src/App.jsx — renders LoginScreen or Dashboard based on auth;\n(3) src/components/LoginScreen.jsx — supervisor login form;\n(4) src/components/Dashboard.jsx — main view: station grid, help request banner, metrics summary;\n(5) src/components/StationCard.jsx — React.memo'd card: packer info, items/min, status badge, help/message buttons;\n(6) src/components/HelpResponseModal.jsx (lazy) — supervisor respond to help;\n(7) src/components/MessageModal.jsx (lazy) — send message to packer;\n(8) src/components/UserManagementModal.jsx (lazy) — CRUD users (admin role only);\n(9) src/components/AnalyticsModal.jsx (lazy) — charts via Recharts for daily/range summaries;\n(10) src/components/StaffingCalculator.jsx — simple throughput estimator;\n(11) src/hooks/useSupervisorSession.js — supervisor login/logout via WebSocket;\n(12) src/hooks/useStationMonitoring.js — subscribes to all-stations WebSocket events;\n(13) src/hooks/useUserManagement.js — CRUD operations via /api/users;\n(14) src/hooks/useStaffingCalculator.js — staffing math calculations;\n(15) Replace all DOM-manipulation toasts with shared useToast hook.",
+      "discipline": "frontend",
+      "service": "svc-supervisor-app",
+      "implementsFeatures": ["feat-600", "feat-610", "feat-620", "feat-630", "feat-640"],
+      "dependsOn": ["task-029"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "unit",
+      "testScope": "packages/supervisor-app/__tests__/",
+      "acceptanceCriteria": [
+        "Dashboard renders StationCard for each station in useStationMonitoring state",
+        "StationCard is wrapped in React.memo (no re-render when unrelated station updates)",
+        "HelpResponseModal is loaded via React.lazy (not in initial bundle)",
+        "useStationMonitoring updates station list on all-stations WebSocket event",
+        "useUserManagement.createUser() calls POST /api/users with correct body",
+        "npm run build in packages/supervisor-app/ completes without errors",
+        "Unit tests use vitest + React Testing Library"
+      ],
+      "fileOwnership": [
+        "packages/supervisor-app/"
+      ]
+    },
+    {
+      "id": "task-032",
+      "title": "Create multi-stage Dockerfile",
+      "description": "Create Dockerfile at project root. Three-stage build:\n\nStage 1 — deps (node:22-alpine): COPY package.json, package-lock.json, packages/*/package.json; RUN npm ci --include=dev using cache mounts (--mount=type=cache,target=/root/.npm); install all workspace dependencies.\n\nStage 2 — builder (FROM deps): COPY all source; RUN npm run build in packer-app (dist to packages/packer-app/dist) and supervisor-app (dist to packages/supervisor-app/dist); ARG for VITE_API_URL build variable.\n\nStage 3 — production (node:22-alpine): Install nginx and supervisord; COPY --from=deps /app/node_modules; COPY server/; COPY packages/shared/; COPY --from=builder packer-app dist to /usr/share/nginx/html/; COPY --from=builder supervisor-app dist to /usr/share/nginx/html/supervisor/; COPY nginx.conf to /etc/nginx/nginx.conf; COPY supervisord.conf; RUN addgroup -S packer && adduser -S packer -G packer (non-root); USER packer; EXPOSE 80 3002; OCI labels; CMD supervisord.\n\nCreate nginx.conf at project root (externalized, not inline): upstream node { server localhost:3002; }; serve / from /html with index.html fallback; serve /supervisor/ from /html/supervisor/; proxy /api/, /auth/, /health/, /report-issue, /metrics to http://node; proxy /socket.io/ with WebSocket upgrade, proxy_read_timeout 86400s; gzip on for text/html js css json; cache-control immutable for /assets/.\n\nCreate supervisord.conf: two programs — nginx and node server/server.js.",
+      "discipline": "devops",
+      "service": "svc-docker-build",
+      "implementsFeatures": ["feat-800", "feat-810", "feat-820"],
+      "dependsOn": ["task-001"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "none",
+      "testScope": null,
+      "acceptanceCriteria": [
+        "docker build -t is-packer . succeeds without errors",
+        "Final image size is under 200MB",
+        "docker run shows non-root user (USER packer) in process listing",
+        "nginx.conf proxies /socket.io/ with WebSocket upgrade headers",
+        "Static assets at /assets/* include Cache-Control: immutable header",
+        "All three build stages are distinct and use cache mounts for npm"
+      ],
+      "fileOwnership": [
+        "Dockerfile",
+        "nginx.conf",
+        "supervisord.conf"
+      ]
+    },
+    {
+      "id": "task-033",
+      "title": "Create Kubernetes manifests (base + overlays)",
+      "description": "Create Kustomize manifests in manifests/.\n\nBase (manifests/base/):\n- kustomization.yaml: resources list\n- namespace.yaml: Namespace is-packer\n- service-account.yaml: ServiceAccount is-packer-sa with annotations for Azure Managed Identity\n- deployment.yaml: Deployment with 1 replica as default; spec.template.spec.securityContext: runAsNonRoot, readOnlyRootFilesystem (with tmpfs for nginx tmp and node tmp); containers[0].ports: 80; containers[0].resources placeholder; containers[0].env from ConfigMap and Secrets; livenessProbe: httpGet /health/live initialDelaySeconds:10 periodSeconds:15; readinessProbe: httpGet /health/ready initialDelaySeconds:10 periodSeconds:10; startupProbe: httpGet /health/live failureThreshold:30 periodSeconds:5 (150s total)\n- service.yaml: ClusterIP, port 80, sessionAffinity: ClientIP\n- configmap.yaml: LOG_LEVEL, NODE_ENV, CORS_ALLOWED_ORIGINS placeholder\n- network-policy.yaml: NetworkPolicy allowing ingress from nginx-ingress namespace only\n- pdb.yaml: PodDisruptionBudget (no minAvailable in base, patched by overlays)\n\nOverlays:\n- overlays/dev/kustomization.yaml: patches replicas=1, CPU 100m/500m, Memory 256Mi/1Gi\n- overlays/staging/kustomization.yaml: patches replicas=2, CPU 200m/500m, Memory 512Mi/1Gi, PDB minAvailable=1\n- overlays/prod/kustomization.yaml: patches replicas=3, CPU 200m/1000m, Memory 512Mi/2Gi, PDB minAvailable=2; adds HPA manifest (minReplicas:3, maxReplicas:8, CPU target 70%)\n- overlays/prod/hpa.yaml: HorizontalPodAutoscaler targeting is-packer Deployment",
+      "discipline": "devops",
+      "service": "svc-k8s-base",
+      "implementsFeatures": ["feat-830", "feat-840", "feat-850"],
+      "dependsOn": ["task-001"],
+      "estimatedComplexity": "medium",
+      "testingExpectation": "none",
+      "testScope": null,
+      "acceptanceCriteria": [
+        "kubectl kustomize manifests/overlays/dev renders valid YAML without errors",
+        "kubectl kustomize manifests/overlays/prod renders valid YAML without errors",
+        "prod overlay renders Deployment with 3 replicas",
+        "prod overlay includes HPA with maxReplicas: 8",
+        "All three probes (startup, liveness, readiness) present in base deployment",
+        "NetworkPolicy restricts ingress to nginx-ingress namespace"
+      ],
+      "fileOwnership": [
+        "manifests/"
+      ]
+    },
+    {
+      "id": "task-034",
+      "title": "Create GitHub Actions CI/CD workflows",
+      "description": "Create four GitHub Actions workflows in .github/workflows/.\n\n(1) ci.yml — trigger: pull_request, push to main. Jobs: lint (eslint --max-warnings 0), test (vitest run --coverage, enforce 70% line coverage threshold), build-docker (docker build --target builder validates frontend builds), trivy-scan (aquasecurity/trivy-action on Dockerfile), npm-audit (npm audit --audit-level=high).\n\n(2) deploy-dev.yml — trigger: push to main branch. Needs: ci. Steps: docker build full image, push to ACR (uses: azure/docker-login@v1, acr-login with AZURE_CREDENTIALS secret), tag as dev-{sha}, deploy via kubectl kustomize overlays/dev | kubectl apply, verify rollout status.\n\n(3) deploy-staging.yml — trigger: push of tags matching 'rc-*', or workflow_dispatch. Needs: ci. Steps: promote ACR image from dev tag, kubectl apply overlays/staging, wait for rollout, run Playwright E2E tests against staging URL, run k6 load test (10 VU, 1min), environment: staging (requires manual approval via GitHub environments).\n\n(4) deploy-prod.yml — trigger: push of tags matching 'v[0-9]*.[0-9]*.[0-9]*'. Needs: ci. Steps: retag image as semver tag, kubectl apply overlays/prod, monitor rollout status, automated rollback (kubectl rollout undo) if rollout fails or /health/ready returns non-200 within 5 minutes. environment: production.\n\nAll workflows use OIDC federated credentials (not long-lived secrets) for Azure. ACR_REGISTRY, AKS_CLUSTER_NAME, AKS_RESOURCE_GROUP as secrets.",
+      "discipline": "devops",
+      "service": "svc-cicd",
+      "implementsFeatures": ["feat-860", "feat-870", "feat-880"],
+      "dependsOn": ["task-032", "task-033"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "none",
+      "testScope": null,
+      "acceptanceCriteria": [
+        "ci.yml lint step fails when eslint reports errors",
+        "ci.yml test step fails when coverage falls below 70%",
+        "deploy-prod.yml only triggers on semver tags (not on branch pushes)",
+        "deploy-prod.yml includes a rollback step that fires if rollout fails",
+        "deploy-staging.yml requires environment approval gate before deploying",
+        "All workflows use OIDC (azure/login with client-id, not AZURE_CLIENT_SECRET directly)"
+      ],
+      "fileOwnership": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/deploy-dev.yml",
+        ".github/workflows/deploy-staging.yml",
+        ".github/workflows/deploy-prod.yml"
+      ]
+    },
+    {
+      "id": "task-035",
+      "title": "Create environment configuration files",
+      "description": "Create environment configuration documentation and tooling: (1) .env.example at project root with all required environment variables documented with types and descriptions: DATABASE_URL, REDIS_URL, JWT_SECRET, JWT_REFRESH_SECRET, JWT_EXPIRES_IN (15m), JWT_REFRESH_EXPIRES_IN (8h), CORS_ALLOWED_ORIGINS, FCM_PROJECT_ID, FCM_CLIENT_EMAIL, FCM_PRIVATE_KEY, AZURE_APP_CONFIG_ENDPOINT, AZURE_KEYVAULT_URI, AZURE_AD_TENANT_ID, AZURE_AD_CLIENT_ID, AZURE_AD_CLIENT_SECRET, AZURE_AD_SCOPE, MES_API_BASE_URL, MES_SUBSCRIPTION_KEY, OTEL_EXPORTER_OTLP_ENDPOINT, LOG_LEVEL, NODE_ENV, PORT; (2) .env.test with test-safe values for all vars (in-memory Redis fallback, test DB URL, dummy JWT secrets); (3) manifests/base/configmap.yaml updated with non-secret config values; (4) vitest.config.js at root with workspaces pointing to server and packages/*, coverage settings (70% threshold, lcov reporter), environment: node.",
+      "discipline": "devops",
+      "service": "svc-env-config",
+      "implementsFeatures": ["feat-880"],
+      "dependsOn": ["task-001"],
+      "estimatedComplexity": "low",
+      "testingExpectation": "none",
+      "testScope": null,
+      "acceptanceCriteria": [
+        ".env.example contains all 23 environment variables with inline comments",
+        ".env.test has DATABASE_URL pointing to a test database or in-memory fallback",
+        "vitest.config.js sets coverage threshold to 70% for lines",
+        "All sensitive values in .env.example have placeholder values (not real secrets)",
+        "vitest.config.js includes all three workspace packages and server/"
+      ],
+      "fileOwnership": [
+        ".env.example",
+        ".env.test",
+        "vitest.config.js"
+      ]
+    },
+    {
+      "id": "task-036",
+      "title": "Write integration test suite",
+      "description": "Create integration tests in server/__tests__/ and tests/integration/ covering cross-service flows. Test setup: use testcontainers-node to spin up PostgreSQL 16 and Redis containers; run migrations before all tests; seed test data (2 users: packer1/supervisor1). Test cases:\n(1) Auth flow: POST /auth/login → receive accessToken + cookie → POST /auth/refresh → new accessToken → POST /auth/logout → token revoked;\n(2) User management: admin login → POST /api/users (new packer) → GET /api/users (see new user) → DELETE /api/users/:id → user soft-deleted;\n(3) WebSocket session lifecycle: connect with valid JWT → emit register-station → DB session created → emit station-status → status_log inserted → disconnect → session closed in DB;\n(4) Rate limiting: 6 rapid POST /auth/login from same IP → 6th returns 429;\n(5) Health: GET /health/ready when DB running returns 200; GET /health/live always 200;\n(6) Reports: seed 3 sessions for today → GET /api/reports/daily-summary?date=today → response includes correct packer aggregates;\n(7) Error reporting: POST /report-issue with body → 201 → error_reports row exists in DB.",
+      "discipline": "qa",
+      "service": "svc-test-automation",
+      "implementsFeatures": ["feat-870"],
+      "dependsOn": ["task-028"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "integration",
+      "testScope": "tests/integration/",
+      "acceptanceCriteria": [
+        "All 7 integration test scenarios pass against real PostgreSQL + Redis containers",
+        "Test setup creates and tears down containers reliably (no port conflicts)",
+        "Auth flow test verifies refresh token rotation (old token invalidated after refresh)",
+        "WebSocket test verifies DB session row created on register-station",
+        "Rate limit test verifies 429 on 6th attempt within window",
+        "Integration tests complete in under 120 seconds total",
+        "npm test in root runs all unit + integration tests"
+      ],
+      "fileOwnership": [
+        "tests/integration/"
+      ]
+    },
+    {
+      "id": "task-037",
+      "title": "Write Playwright E2E tests",
+      "description": "Create E2E tests in tests/e2e/ using Playwright. Tests run against a locally started application (playwright.config.js with webServer: { command: 'node server/server.js', url: 'http://localhost:3002/health/live' }). Test scenarios:\n(1) Packer login and session: navigate to /, enter packer credentials, verify dashboard loads, verify station registered in backend;\n(2) Supervisor login and dashboard: navigate to /supervisor/, login, verify station grid loads, verify real-time updates (stub WebSocket events);\n(3) Help request flow: packer sends help request → supervisor dashboard shows help indicator;\n(4) Error reporting: simulate frontend error → verify /report-issue called;\n(5) Authentication token refresh: expire access token → verify auto-refresh occurs without logout. Playwright config: chromium only, screenshot on failure, video on retry. Use page.evaluate() to stub auth tokens rather than real login flows where possible.",
+      "discipline": "qa",
+      "service": "svc-test-automation",
+      "implementsFeatures": ["feat-870"],
+      "dependsOn": ["task-030", "task-031", "task-028"],
+      "estimatedComplexity": "high",
+      "testingExpectation": "none",
+      "testScope": "tests/e2e/",
+      "acceptanceCriteria": [
+        "All 5 E2E scenarios pass in CI with chromium",
+        "playwright.config.js has webServer config that starts and health-checks the server",
+        "Screenshots captured on test failure",
+        "E2E tests do not depend on external Azure/Firebase services (stubbed)",
+        "E2E suite completes in under 5 minutes"
+      ],
+      "fileOwnership": [
+        "tests/e2e/",
+        "playwright.config.js"
+      ]
+    }
+  ],
+  "executionWaves": [
+    {
+      "wave": 1,
+      "tasks": ["task-001", "task-035"],
+      "rationale": "Foundation: monorepo scaffolding and environment configuration. These have no dependencies and must exist before any code can be written. task-035 (vitest config, .env files) runs in parallel since it only needs the directory structure."
+    },
+    {
+      "wave": 2,
+      "tasks": ["task-002", "task-003", "task-029"],
+      "rationale": "Schema, config, and shared library. Migrations define the database contract. ConfigurationService is needed by all backend services. Shared frontend library depends only on the monorepo scaffold and can build in parallel with backend foundations."
+    },
+    {
+      "wave": 3,
+      "tasks": ["task-004", "task-032", "task-033"],
+      "rationale": "Database Service (requires schema and config), Docker build (requires scaffold), and Kubernetes manifests (requires scaffold) can all proceed in parallel. Docker and K8s don't depend on application code being complete."
+    },
+    {
+      "wave": 4,
+      "tasks": ["task-005", "task-011"],
+      "rationale": "Migration Runner and Redis Service depend on DatabaseService (task-004). FCM Token Service depends only on ConfigurationService (task-003). Both can build in parallel."
+    },
+    {
+      "wave": 5,
+      "tasks": ["task-006", "task-007", "task-008", "task-009", "task-012", "task-016"],
+      "rationale": "All repositories depend on DatabaseService + RedisService being complete. AzureAdTokenService depends on ConfigurationService + RedisService. SecurityAuditService depends only on DatabaseService. Maximum parallelism: 6 tasks simultaneously."
+    },
+    {
+      "wave": 6,
+      "tasks": ["task-010", "task-013", "task-014", "task-015", "task-017", "task-027"],
+      "rationale": "Data Retention depends on repositories (task-007, task-008). Notification Service depends on FcmTokenService + ActivityRepository. Time Tracking + Session Services depend on session and activity repositories. Auth Service depends on UserRepository + RedisService + SecurityAuditService. Station State Service depends on RedisService. Observability depends on ConfigurationService + DatabaseService."
+    },
+    {
+      "wave": 7,
+      "tasks": ["task-018", "task-019", "task-020"],
+      "rationale": "Middleware Pipeline needs ConfigurationService, RedisService, and SecurityAuditService. WebSocket Auth Middleware needs AuthService + SecurityAuditService. Health Check Service needs DatabaseService + RedisService. All can proceed in parallel."
+    },
+    {
+      "wave": 8,
+      "tasks": ["task-021", "task-022", "task-023", "task-024", "task-025", "task-026"],
+      "rationale": "All route implementations depend on their respective services plus the middleware pipeline (task-018). Socket handlers depend on SessionService, StationStateService, and WebSocket auth middleware. All 6 route tasks are independent of each other and run in parallel."
+    },
+    {
+      "wave": 9,
+      "tasks": ["task-030", "task-031"],
+      "rationale": "Frontend applications depend on the shared library (task-029) being complete. Packer app and supervisor app are independent of each other and can build in parallel."
+    },
+    {
+      "wave": 10,
+      "tasks": ["task-028"],
+      "rationale": "Server Bootstrap wires all services, middleware, routes, and Socket.IO together. It depends on every backend route and middleware task being complete. This is the final integration point for the backend."
+    },
+    {
+      "wave": 11,
+      "tasks": ["task-034"],
+      "rationale": "CI/CD workflows depend on Docker and K8s manifests being complete. Should be authored after the application itself is defined."
+    },
+    {
+      "wave": 12,
+      "tasks": ["task-036", "task-037"],
+      "rationale": "Integration tests and E2E tests can only be written after the full application (server bootstrap + both frontend apps) is complete. They run in parallel against the assembled system."
+    }
+  ],
+  "criticalPath": [
+    "task-001",
+    "task-003",
+    "task-004",
+    "task-005",
+    "task-006",
+    "task-015",
+    "task-018",
+    "task-022",
+    "task-028",
+    "task-036"
+  ]
+}

@@ -8,6 +8,15 @@
       "inputTokens": 0,
       "outputTokens": 0,
       "estimatedCost": 0
+    },
+    "design": {
+      "timestamp": "2026-02-20T20:48:37.639Z",
+      "teammates": 0,
+      "tier": "claude-opus-4-6",
+      "duration": "12m 40s",
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "estimatedCost": 0
     }
   },
   "totalCost": 0
