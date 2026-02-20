@@ -1,0 +1,209 @@
+{
+  "domainId": "design-frontend",
+  "specialist": "frontend-designer",
+  "generatedAt": "2026-02-20T18:00:00Z",
+  "services": [
+    {
+      "id": "svc-packer-app",
+      "name": "Packer Station Application",
+      "description": "React SPA for warehouse packer workstations providing barcode scanning, picklist management, item packing, box management, label printing, help requests, and activity logging. Renders main layout with sidebar (scan inputs, order details, action buttons) and three data tables (items to pack, current box, packed boxes). Manages state through four custom hooks: usePackerSession, usePicklistManagement, useBoxManagement, useItemScanning.",
+      "implementsFeatures": ["feat-500", "feat-510", "feat-520", "feat-530", "feat-540", "feat-550", "feat-560"],
+      "exposedInterfaces": [],
+      "consumedInterfaces": [
+        { "type": "REST", "path": "/api/services/packing/v1/picklist-details", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/services/packing/v1/close-box", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/services/packing/v1/unpack/{packageId}", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/services/packing/v1/totes/{toteId}/close", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/services/picklistvoice/v2/totes/{toteId}/release", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/services/packing/v1/rfid-details/{packageId}/workstations/{workstation}", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/services/packing/v1/packing-list-details/{packageId}/workstations/{workstation}", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/services/packing/v1/packing-label-details/{packageId}/workstations/{workstation}", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/services/packing/v1/inner-label/workstations/{workstation}", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/users", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/azure-token", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/logs/activity", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/api/activity-logs", "methods": ["POST"] },
+        { "type": "REST", "path": "/api/report-issue", "methods": ["POST"] },
+        { "type": "WebSocket", "path": "/socket.io", "methods": ["CONNECT"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "frontend",
+      "technology": "React 18 + Vite 5",
+      "servedAt": "/",
+      "port": 5173
+    },
+    {
+      "id": "svc-supervisor-app",
+      "name": "Supervisor Dashboard Application",
+      "description": "React SPA for supervisors providing real-time station monitoring, help request management, packer messaging, user management, staffing calculator, and settings. Renders a dashboard with station card grid updated via WebSocket, plus modals for messaging, help response, user CRUD, and staffing calculations.",
+      "implementsFeatures": ["feat-600", "feat-610", "feat-620", "feat-630", "feat-640"],
+      "exposedInterfaces": [],
+      "consumedInterfaces": [
+        { "type": "REST", "path": "/api/users", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/api/azure-token", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/user-settings/{username}", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/api/report-issue", "methods": ["POST"] },
+        { "type": "WebSocket", "path": "/socket.io", "methods": ["CONNECT"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "frontend",
+      "technology": "React 18 + Vite 5 + Recharts",
+      "servedAt": "/supervisor/",
+      "port": 5174
+    },
+    {
+      "id": "svc-shared-lib",
+      "name": "Shared Frontend Library",
+      "description": "Internal npm package (@packing/shared) providing API client with performance logging, authentication token management, WebSocket client factory and event constants, React hooks (useAuth, useLocalStorage, useWebSocket, useToast, useApiClient), React contexts (AuthContext, WebSocketContext, NotificationContext), error boundary component, error reporter, and shared utility functions (formatters, validation, barcode detection, item key generation).",
+      "implementsFeatures": ["feat-700", "feat-710", "feat-720", "feat-730", "feat-740", "feat-750", "feat-760", "feat-770"],
+      "exposedInterfaces": [
+        { "type": "npm-export", "path": ".", "methods": ["loggedFetch", "API_BASE_URL", "getAccessToken", "createSocketConnection"] },
+        { "type": "npm-export", "path": "./api", "methods": ["loggedFetch"] },
+        { "type": "npm-export", "path": "./api/endpoints", "methods": ["API_ENDPOINTS"] },
+        { "type": "npm-export", "path": "./auth", "methods": ["getAccessToken", "clearTokenCache"] },
+        { "type": "npm-export", "path": "./websocket", "methods": ["createSocketConnection"] },
+        { "type": "npm-export", "path": "./websocket/events", "methods": ["WS_EVENTS", "WS_PAYLOADS"] },
+        { "type": "npm-export", "path": "./errors", "methods": ["reportError", "ErrorBoundary"] },
+        { "type": "npm-export", "path": "./hooks", "methods": ["useAuth", "useLocalStorage", "useWebSocket", "useToast", "useApiClient"] },
+        { "type": "npm-export", "path": "./contexts", "methods": ["AuthProvider", "WebSocketProvider", "NotificationProvider"] },
+        { "type": "npm-export", "path": "./utils", "methods": ["formatShipDate", "formatDuration", "formatNumber", "isValidBarcodeFormat", "detectBarcodeType", "getItemKey"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "frontend",
+      "technology": "React 18 + Socket.IO Client"
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "State management approach",
+      "choice": "React Context + custom hooks with useReducer for complex state",
+      "rationale": "The POC already uses custom hooks effectively. Adding contexts for WebSocket and notifications eliminates excessive prop drilling (showToast passed through 4+ levels). useReducer replaces the 10+ useState calls in useBoxManagement with a single, predictable state machine. This avoids introducing external state libraries while improving maintainability.",
+      "alternatives": [
+        "Redux Toolkit - too heavyweight for this application size",
+        "Zustand - lighter but adds another dependency; contexts are sufficient",
+        "Jotai/Recoil - atomic state is overkill for this component structure"
+      ]
+    },
+    {
+      "topic": "WebSocket connection strategy",
+      "choice": "Single WebSocketProvider context per app with auto-reconnect and re-registration",
+      "rationale": "The POC creates WebSocket connections in two different ways (useWebSocket hook vs createSocketConnection factory) and manages them in individual hooks. A single context provider ensures one connection per app, proper cleanup on unmount, consistent reconnection behavior, and shared connection status display. Auto re-registration on reconnect prevents orphaned server-side state.",
+      "alternatives": [
+        "Keep separate connections per hook - leads to multiple connections and inconsistent state",
+        "Global singleton outside React - harder to test and doesn't integrate with React lifecycle"
+      ]
+    },
+    {
+      "topic": "Error boundary placement",
+      "choice": "Three-tier error boundaries: app root, content sections, individual modals",
+      "rationale": "The POC has zero error boundaries, meaning any rendering error crashes the entire app. Three tiers provide graceful degradation: a table error does not crash the sidebar, a modal error does not crash the main view, and the root boundary catches anything else with a reload option. This is critical for a warehouse environment where downtime stops physical operations.",
+      "alternatives": [
+        "Root-only error boundary - too coarse, requires full reload on any error",
+        "Per-component boundaries - too granular, excessive boilerplate"
+      ]
+    },
+    {
+      "topic": "Modal component organization",
+      "choice": "Split large Modals.jsx barrel files into individual modal files in a modals/ directory with React.lazy loading",
+      "rationale": "The POC packs 10 modal components into a single Modals.jsx (packer) and 5 into another (supervisor). This creates a large file that is hard to maintain and forces loading all modal code upfront. Splitting enables independent testing, code-splitting via React.lazy, and clearer git history. Lazy loading reduces initial bundle size since most modals are rarely opened.",
+      "alternatives": [
+        "Keep barrel file - simpler imports but poor code splitting and large files",
+        "Modal manager pattern - over-engineered for this number of modals"
+      ]
+    },
+    {
+      "topic": "Supervisor toast implementation",
+      "choice": "Replace manual DOM manipulation toast with shared useToast hook",
+      "rationale": "The POC supervisor app uses a raw DOM manipulation function (creates/removes div elements) for toasts while the packer app uses the proper React-based useToast hook from the shared package. Production standardizes both apps on the shared hook for consistent behavior, proper React lifecycle management, and testability.",
+      "alternatives": [
+        "Keep DOM manipulation approach - works but bypasses React, untestable, no type support",
+        "Third-party toast library (react-toastify) - adds dependency for something already implemented"
+      ]
+    },
+    {
+      "topic": "API client error handling and retry",
+      "choice": "Add retry with exponential backoff for 5xx and network errors, request timeout via AbortController, and centralized endpoint definitions",
+      "rationale": "The POC loggedFetch has no retry logic, no request timeout, and URLs are constructed inline throughout the codebase. In a warehouse environment with potentially unreliable network, retry is essential for user-facing operations. Centralized endpoints enable single-point API surface changes and reduce typo risk.",
+      "alternatives": [
+        "Axios with interceptors - adds large dependency; fetch + wrapper is sufficient",
+        "TanStack Query - powerful but over-engineered for this app's simple fetch patterns",
+        "No retry, manual user retry - poor UX in warehouse environment"
+      ]
+    },
+    {
+      "topic": "Frontend error persistence strategy",
+      "choice": "Structured error reports sent to backend via batched POST requests to /api/report-issue, with backend persisting to ErrorReports table",
+      "rationale": "Addresses the known issue where frontend errors only log to console. Structured reports include app name, username, station, error details, and component stack. Batching (max 5 per 10s window) prevents flood during cascading errors. Backend persistence enables supervisors to monitor frontend health.",
+      "alternatives": [
+        "Third-party error tracking (Sentry, Datadog) - adds external dependency and cost; not justified for internal tool",
+        "Client-side error log in localStorage - not centrally visible, lost on cache clear",
+        "Keep console.log only - known issue, not acceptable for production"
+      ]
+    },
+    {
+      "topic": "WebSocket event contract documentation approach",
+      "choice": "Define event names as named constants in shared package with JSDoc-annotated payload shapes",
+      "rationale": "Addresses the known issue of undocumented WebSocket event contracts. Using JavaScript constants with JSDoc (rather than TypeScript interfaces) maintains compatibility with the JS-only codebase while providing IDE autocomplete and documentation. Both frontend and backend can import from the same constants file.",
+      "alternatives": [
+        "TypeScript interfaces - would require migrating the project to TypeScript",
+        "JSON Schema definitions - more formal but harder to consume in code",
+        "Documentation-only (markdown) - gets out of sync with code"
+      ]
+    },
+    {
+      "topic": "Shared utility deduplication",
+      "choice": "Move getItemKey, formatDateTime, and other duplicated functions to @packing/shared/utils",
+      "rationale": "The POC has getItemKey copy-pasted in 4 files (usePicklistManagement, useBoxManagement, useItemScanning, handlers.js) and formatDateTime duplicated in StationCard and modals. Consolidating to shared package ensures consistent behavior and single-point maintenance.",
+      "alternatives": [
+        "Keep duplicated - works but violates DRY and risks inconsistent behavior on partial updates"
+      ]
+    },
+    {
+      "topic": "Build configuration and code splitting",
+      "choice": "Vite with manual chunks for vendor (react, react-dom), socket.io-client, and recharts (supervisor only), plus source maps enabled",
+      "rationale": "Manual chunks ensure the large vendor libraries are cached separately from application code, improving cache hit rates on deployments. Source maps enable meaningful error reporting stack traces without exposing them to end users (served only to error reporting tools). The POC has no code splitting configuration.",
+      "alternatives": [
+        "Default Vite chunking - may create suboptimal chunk sizes",
+        "Webpack - more configuration overhead with no benefit over Vite for this project",
+        "No source maps - makes production error debugging nearly impossible"
+      ]
+    }
+  ],
+  "crossDomainDependencies": [
+    {
+      "from": "design-frontend",
+      "to": "design-backend",
+      "description": "Frontend error reporting requires backend to create an ErrorReports database table and update the /api/report-issue endpoint to persist error reports instead of only logging to console. Frontend will POST structured error payloads with fields: timestamp, app, username, stationId, error (message, stack, componentStack), context (url, userAgent, screenSize), severity."
+    },
+    {
+      "from": "design-frontend",
+      "to": "design-backend",
+      "description": "WebSocket event contracts must be aligned between frontend client and backend socket-handlers.js. Both should reference the shared event constants defined in packages/shared/src/websocket/events.js. Event names and payload shapes are documented in the frontend design (Section 5.2)."
+    },
+    {
+      "from": "design-frontend",
+      "to": "design-backend",
+      "description": "Frontend consumes REST API endpoints through the MES proxy (/api/services/packing/v1/*) and direct backend endpoints (/api/users, /auth/login, /api/logs/*, /api/user-settings/*). Response format contracts must remain stable or be coordinated."
+    },
+    {
+      "from": "design-frontend",
+      "to": "design-security",
+      "description": "Frontend stores Azure AD access tokens in memory only (not localStorage). Token refresh is handled via the /api/azure-token backend proxy. CORS must be restricted from wildcard (*) to specific frontend origins in production. Login flow currently uses username-only authentication with rate limiting; any production auth changes must be coordinated."
+    },
+    {
+      "from": "design-frontend",
+      "to": "design-security",
+      "description": "Frontend sends Authorization Bearer tokens on MES proxy requests and subscription key headers. Token lifecycle (fetch, cache, refresh) relies on backend /api/azure-token endpoint availability."
+    },
+    {
+      "from": "design-frontend",
+      "to": "design-infrastructure",
+      "description": "Nginx must be configured to serve packer-app static files at / and supervisor-app at /supervisor/, with proxy_pass rules for /api/*, /auth/*, /health/*, and /socket.io/* to the Node.js backend on port 3002. Content-hashed static assets should have long cache headers (1 year); index.html should have no-cache."
+    },
+    {
+      "from": "design-frontend",
+      "to": "design-infrastructure",
+      "description": "Docker multi-stage build: Stage 1 runs npm ci and builds both frontend apps via Vite. Stage 2 copies built assets to nginx serving directory. Build args needed: VITE_API_BASE_URL (empty for same-origin), VITE_AZURE_SUBSCRIPTION_KEY (optional)."
+    }
+  ]
+}

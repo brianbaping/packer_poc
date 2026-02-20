@@ -1,0 +1,206 @@
+{
+  "domainId": "design-data",
+  "specialist": "data-designer",
+  "generatedAt": "2026-02-20T18:00:00Z",
+  "services": [
+    {
+      "id": "svc-database",
+      "name": "Database Service",
+      "description": "PostgreSQL connection management with pooling, retry logic, transaction support, health checks, and graceful shutdown. Replaces the POC multi-database abstraction layer (SQLite/PostgreSQL/Azure SQL) with a PostgreSQL-only implementation.",
+      "implementsFeatures": ["feat-100"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-schema-config",
+      "name": "Schema Configuration",
+      "description": "Static table name constants and schema metadata. Replaces the POC's runtime SchemaRegistry with dual naming conventions. Single canonical snake_case naming under the 'packer' PostgreSQL schema.",
+      "implementsFeatures": ["feat-101", "feat-102"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["users", "work_sessions", "activity_snapshots", "status_logs", "api_logs", "activity_logs", "user_settings"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-user-repository",
+      "name": "User Repository",
+      "description": "Data access layer for user CRUD operations. Supports find by username/ID, role-based filtering via PostgreSQL array queries, soft-delete via is_active flag, and cache-aside integration with Redis.",
+      "implementsFeatures": ["feat-110"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["users"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-session-repository",
+      "name": "Session Repository",
+      "description": "Data access layer for work session lifecycle management. Handles session creation, closure with time tracking metrics, queries by user/station/date range, and today's statistics aggregation.",
+      "implementsFeatures": ["feat-120"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["work_sessions"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-activity-repository",
+      "name": "Activity Repository",
+      "description": "Unified data access layer for activity logs, API logs, and status logs. Handles creation and multi-dimensional filtering (by user, station, session, date range, log type). API log and activity log tables are partitioned by month.",
+      "implementsFeatures": ["feat-130", "feat-160"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["activity_logs", "api_logs", "status_logs"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-snapshot-repository",
+      "name": "Snapshot Repository",
+      "description": "Data access layer for activity snapshots providing point-in-time views of packer productivity. Supports creation, session/user/date queries, and retention cleanup (deleteOlderThan).",
+      "implementsFeatures": ["feat-140"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["activity_snapshots"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-user-settings-repository",
+      "name": "User Settings Repository",
+      "description": "Data access layer for per-user key-value settings stored as JSONB values. Supports get, set, getAll, and delete operations.",
+      "implementsFeatures": ["feat-102"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["user_settings"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-migration-runner",
+      "name": "Migration Runner",
+      "description": "Database migration management using node-pg-migrate. Runs pending migrations on application startup, tracks applied migrations, and supports rollback. Replaces POC shell scripts (init.sh, setup-postgresql.sh) and raw SQL files.",
+      "implementsFeatures": ["feat-890"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-retention-manager",
+      "name": "Data Retention Manager",
+      "description": "Scheduled data retention and archival service. Drops old partitions for api_logs and activity_logs (90 days). Batch-deletes old snapshots and status_logs. Exports warm data to Azure Blob Storage as Parquet before deletion. Uses pg_cron for scheduling.",
+      "implementsFeatures": ["feat-150"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "data"
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "Target database engine",
+      "choice": "PostgreSQL 16 on Azure Database for PostgreSQL Flexible Server",
+      "rationale": "The POC already supports PostgreSQL. Azure Flexible Server provides managed backups, HA, automatic patching, and native integration with AKS. Eliminates multi-database abstraction complexity (SQLite, MSSQL paths).",
+      "alternatives": ["Azure SQL Database (MSSQL)", "Keep multi-database support", "CockroachDB"]
+    },
+    {
+      "topic": "Primary key strategy",
+      "choice": "UUID v4 via gen_random_uuid()",
+      "rationale": "Supports future multi-region or sharded deployments without ID collisions. Eliminates the SERIAL/AUTOINCREMENT pattern and the fragile RETURNING id / OUTPUT INSERTED.id workarounds in the POC.",
+      "alternatives": ["SERIAL/BIGSERIAL integers", "ULIDs", "Snowflake IDs"]
+    },
+    {
+      "topic": "Schema namespace",
+      "choice": "Dedicated 'packer' schema instead of 'public'",
+      "rationale": "Namespace isolation prevents table name collisions with other applications sharing the same database. Replaces the POC's PackerApp prefix naming convention.",
+      "alternatives": ["public schema with PackerApp prefix (POC approach)", "Separate database per service"]
+    },
+    {
+      "topic": "Dual naming convention support",
+      "choice": "Eliminate dual naming; use single snake_case convention in 'packer' schema",
+      "rationale": "The POC's SchemaRegistry with modern/legacy toggle adds runtime complexity with no production value. One canonical naming convention reduces bugs and simplifies queries.",
+      "alternatives": ["Keep dual naming for backward compatibility", "Use an ORM that handles naming"]
+    },
+    {
+      "topic": "High-volume log table strategy",
+      "choice": "Declarative range partitioning by month on api_logs and activity_logs",
+      "rationale": "Partitioning enables instant retention cleanup via DROP TABLE (no vacuum), efficient time-range queries via partition pruning, and independent maintenance per partition. These are the two highest-volume tables.",
+      "alternatives": ["No partitioning with scheduled DELETE", "TimescaleDB hypertables", "Separate log database"]
+    },
+    {
+      "topic": "Migration framework",
+      "choice": "node-pg-migrate",
+      "rationale": "Lightweight, SQL-first migration tool that integrates with the pg driver. No ORM overhead. Supports both SQL files and JS migration functions. Simpler than Knex for a project that doesn't need a query builder.",
+      "alternatives": ["Knex migrations", "Prisma Migrate", "Flyway", "Manual SQL scripts (POC approach)"]
+    },
+    {
+      "topic": "Query helpers elimination",
+      "choice": "Remove QueryHelpers class; all data access through repositories",
+      "rationale": "The POC's QueryHelpers duplicates every repository method, creating two parallel data access layers. Production consolidates to repositories only, following single-responsibility principle.",
+      "alternatives": ["Keep QueryHelpers as convenience layer", "Merge QueryHelpers into a base repository class"]
+    },
+    {
+      "topic": "Roles column type",
+      "choice": "PostgreSQL VARCHAR(50) array type instead of CSV text",
+      "rationale": "Native array type enables proper querying with ANY() operator, array containment checks, and GIN indexing. Eliminates the POC's LIKE '%role%' pattern which can produce false matches.",
+      "alternatives": ["Keep as TEXT with comma separation", "Separate roles junction table", "JSONB array"]
+    },
+    {
+      "topic": "Timestamp handling",
+      "choice": "TIMESTAMPTZ for all timestamp columns; rename 'timestamp' columns to avoid reserved word",
+      "rationale": "TIMESTAMPTZ stores UTC and converts to client timezone automatically, resolving the POC's manual timezone parsing in TimeTrackingService. Renaming avoids the SQL reserved word 'timestamp'.",
+      "alternatives": ["TIMESTAMP WITHOUT TIME ZONE", "Store as ISO 8601 TEXT (POC SQLite approach)", "BIGINT epoch milliseconds"]
+    },
+    {
+      "topic": "Pagination strategy",
+      "choice": "Cursor-based (keyset) pagination for log tables; offset pagination only for small datasets",
+      "rationale": "The POC uses OFFSET pagination which degrades to O(N) on large tables. Cursor-based pagination provides O(1) performance regardless of page depth, critical for log tables with millions of rows.",
+      "alternatives": ["Keep OFFSET pagination", "Hybrid approach with OFFSET for first 1000 rows"]
+    },
+    {
+      "topic": "Data retention policy",
+      "choice": "Tiered retention: 30-90 days hot, up to 1 year warm archive, then cold delete",
+      "rationale": "The POC has no retention policy (identified as a known issue). Tiered approach balances query performance (smaller hot dataset) with compliance needs (archive before delete). Partition drops are instantaneous.",
+      "alternatives": ["No retention (keep everything)", "Fixed 30-day delete for all tables", "Move to data warehouse after 30 days"]
+    },
+    {
+      "topic": "Caching integration pattern",
+      "choice": "Cache-aside with Redis, managed at repository level",
+      "rationale": "Repositories check Redis before PostgreSQL, populate cache on miss, and invalidate on writes. This keeps cache logic close to the data layer while the Redis client instance is provided by the backend service.",
+      "alternatives": ["Write-through caching", "Application-level memoization (no Redis)", "PostgreSQL materialized views for reports"]
+    },
+    {
+      "topic": "Foreign key delete behavior",
+      "choice": "ON DELETE RESTRICT for users; ON DELETE CASCADE for session child entities",
+      "rationale": "Users should never be accidentally deleted (soft-delete via is_active flag). Session child entities (snapshots, status_logs) are meaningless without their parent session, so CASCADE is appropriate.",
+      "alternatives": ["CASCADE everywhere (POC approach)", "RESTRICT everywhere with manual cleanup", "SET NULL on user delete"]
+    },
+    {
+      "topic": "JSON column type for payloads",
+      "choice": "JSONB for request_payload, response_data, data, and setting_value columns",
+      "rationale": "JSONB enables structured querying, indexing, and validation of JSON data. The POC stores these as TEXT requiring JSON.parse/stringify at the application level. JSONB eliminates this and enables PostgreSQL-native JSON operators.",
+      "alternatives": ["Keep as TEXT", "JSON (not binary)", "Separate normalized columns"]
+    }
+  ],
+  "crossDomainDependencies": [
+    {
+      "from": "design-data",
+      "to": "design-backend",
+      "description": "Backend services depend on repository interfaces for data access. Repositories are injected via constructor DI. Backend owns Redis client instance and passes it to repositories for cache operations. Reports routes must migrate from direct db.prepare() to repository methods."
+    },
+    {
+      "from": "design-data",
+      "to": "design-backend",
+      "description": "Station state persistence: backend WebSocket handlers write station state to Redis (coordinated design). On pod restart, backend rebuilds state from Redis instead of losing in-memory state. Data layer provides the schema for station state keys."
+    },
+    {
+      "from": "design-data",
+      "to": "design-security",
+      "description": "User password_hash column requires bcrypt hashing strategy defined by security specialist. UserRepository excludes password_hash from default SELECT projections. Sensitive data encryption at rest is handled by Azure PostgreSQL TDE."
+    },
+    {
+      "from": "design-data",
+      "to": "design-security",
+      "description": "Database connection credentials (PGUSER, PGPASSWORD, PGHOST) must be stored in Azure Key Vault and injected as environment variables. No credentials in source code or config files."
+    },
+    {
+      "from": "design-data",
+      "to": "design-infrastructure",
+      "description": "Azure Database for PostgreSQL Flexible Server provisioning: General Purpose tier, 2 vCores, 8 GB RAM. Required extensions: pg_cron (retention jobs), pg_stat_statements (query monitoring). Deploy in same VNet as AKS for private networking. Automated backups with 7-day retention."
+    },
+    {
+      "from": "design-data",
+      "to": "design-infrastructure",
+      "description": "Database monitoring: enable pg_stat_statements for slow query tracking, configure log_min_duration_statement=500ms, set up Azure Monitor alerts for connection pool saturation, high CPU, and storage usage."
+    }
+  ]
+}

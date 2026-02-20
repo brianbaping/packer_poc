@@ -1,0 +1,301 @@
+{
+  "domainId": "design-backend",
+  "specialist": "backend-designer",
+  "generatedAt": "2026-02-20T14:00:00Z",
+  "services": [
+    {
+      "id": "svc-server-bootstrap",
+      "name": "Server Bootstrap",
+      "description": "Main server entry point that initializes Express, Socket.IO, database connections, Redis, all services and repositories in correct dependency order, and orchestrates graceful shutdown.",
+      "implementsFeatures": ["feat-001", "feat-200"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-middleware-pipeline",
+      "name": "Middleware Pipeline",
+      "description": "Express middleware stack including CORS (allowlisted origins), request logging with correlation IDs, body parsing, rate limiting, Zod validation factory, and centralized error handler.",
+      "implementsFeatures": ["feat-002"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-health-check",
+      "name": "Health Check Service",
+      "description": "Kubernetes-compatible health endpoints reporting overall status, database connectivity, Redis connectivity, and service account configuration.",
+      "implementsFeatures": ["feat-004"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/health", "methods": ["GET"] },
+        { "type": "REST", "path": "/health/ready", "methods": ["GET"] },
+        { "type": "REST", "path": "/health/live", "methods": ["GET"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-auth",
+      "name": "Authentication Service",
+      "description": "User authentication endpoint with rate limiting. Validates username, looks up user via UserService, returns user object with parsed roles and workstation assignment.",
+      "implementsFeatures": ["feat-005", "feat-300"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/auth/login", "methods": ["POST"] }
+      ],
+      "ownedEntities": ["Users"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-user-management",
+      "name": "User Management Service",
+      "description": "RESTful CRUD API for user management with role-based querying, input validation via Zod schemas, and rate-limited user creation.",
+      "implementsFeatures": ["feat-006"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/users", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/api/users/:userId", "methods": ["PUT", "DELETE"] }
+      ],
+      "ownedEntities": ["Users"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-reports",
+      "name": "Reports Service",
+      "description": "Analytics and reporting endpoints for daily summaries, packer history, and date-range aggregations. Queries go through the repository layer with validated query parameters.",
+      "implementsFeatures": ["feat-007", "feat-008"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/reports/daily-summary", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/reports/packer-history", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/reports/packers", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/reports/date-range-summary", "methods": ["GET"] }
+      ],
+      "ownedEntities": ["WorkSessions", "ActivitySnapshots"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-logging",
+      "name": "Logging Service",
+      "description": "Endpoints for frontend API call performance logging and activity log storage/retrieval with multi-dimensional filtering and pagination.",
+      "implementsFeatures": ["feat-009", "feat-010", "feat-011"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/logs/api", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/api/logs/activity", "methods": ["GET", "POST"] }
+      ],
+      "ownedEntities": ["ApiLogs", "ActivityLogs"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-error-reporting",
+      "name": "Error Reporting Service",
+      "description": "Frontend error reporting endpoint that persists error reports to database (new ErrorReports entity) and sends FCM notifications. Replaces POC console-only logging.",
+      "implementsFeatures": ["feat-012"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/report-issue", "methods": ["POST"] }
+      ],
+      "ownedEntities": ["ErrorReports"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-azure-token-proxy",
+      "name": "Azure AD Token Proxy Service",
+      "description": "Provides frontend with cached Azure AD access tokens for downstream API calls. Shields sensitive client credentials from browser-side code.",
+      "implementsFeatures": ["feat-013"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/azure-token", "methods": ["GET"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-mes-proxy",
+      "name": "MES API Proxy Service",
+      "description": "Proxy endpoint forwarding authenticated requests to external MES API with Bearer token injection, subscription key, timeout handling, retry logic, and circuit breaker.",
+      "implementsFeatures": ["feat-014"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/services/*", "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-socket-handlers",
+      "name": "Socket.IO Event Handler Service",
+      "description": "Real-time WebSocket event handler managing station registration, status updates, help requests, maintenance toggles, out-of-work status, supervisor messaging, and disconnect/session cleanup. All events validated with Zod schemas.",
+      "implementsFeatures": ["feat-210", "feat-220", "feat-230", "feat-240", "feat-250", "feat-260", "feat-270", "feat-280"],
+      "exposedInterfaces": [
+        { "type": "WebSocket", "path": "/socket.io", "methods": ["register-station", "station-status", "request-help", "clear-help", "maintenance", "out-of-work", "supervisor-message", "acknowledge-message", "get-all-stations", "get-all-sessions"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-station-state",
+      "name": "Station State Service",
+      "description": "Redis-backed station state manager replacing in-memory Map. Provides get/set/delete/getAll/findByUsername operations with 24h TTL. Falls back to in-memory Map when Redis is unavailable.",
+      "implementsFeatures": ["feat-250"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-session",
+      "name": "Session Lifecycle Service",
+      "description": "Business logic for work session lifecycle: start, close with time tracking calculations, snapshot saving, and unclosed session cleanup on server restart.",
+      "implementsFeatures": ["feat-310"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["WorkSessions", "ActivitySnapshots", "StatusLogs"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-time-tracking",
+      "name": "Time Tracking Service",
+      "description": "Calculates session time breakdowns (active, maintenance, out-of-work) from status log transitions. Handles timestamp parsing across SQLite, PostgreSQL, and Azure SQL formats.",
+      "implementsFeatures": ["feat-320"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["StatusLogs"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-notification",
+      "name": "Notification Service",
+      "description": "Firebase Cloud Messaging integration with topic and device token targeting. Includes retry with exponential backoff, dead letter persistence, and data-driven notification templates.",
+      "implementsFeatures": ["feat-400", "feat-410"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "Station state persistence strategy",
+      "choice": "Redis-backed StationStateService with in-memory fallback",
+      "rationale": "Redis provides persistence across pod restarts and enables horizontal scaling via Socket.IO Redis adapter. In-memory fallback preserves developer experience for local development without Redis.",
+      "alternatives": [
+        "Database-backed station state (too slow for real-time updates at sub-second frequency)",
+        "Shared file system state (not suitable for container environments)",
+        "Keep in-memory only (unacceptable for production HA requirements)"
+      ]
+    },
+    {
+      "topic": "Error report persistence",
+      "choice": "New ErrorReports database table with ErrorReportRepository and ErrorReportService",
+      "rationale": "The POC only logs errors to console, losing them on restart. Persisting to the database provides an audit trail, enables dashboards, and allows trend analysis of frontend errors.",
+      "alternatives": [
+        "Log to external service (e.g., Sentry) -- adds external dependency not needed at this scale",
+        "Log to file system -- not suitable for container environments",
+        "Keep console-only logging -- unacceptable for production error tracking"
+      ]
+    },
+    {
+      "topic": "Request validation library",
+      "choice": "Zod for all REST and WebSocket payload validation",
+      "rationale": "Zod provides TypeScript-first schemas with excellent error messages, is lightweight, has no external dependencies, and supports both sync and async validation. It is increasingly the standard in the Node.js ecosystem.",
+      "alternatives": [
+        "Joi -- heavier, older API, but well-established",
+        "Yup -- similar to Zod but with less TypeScript integration",
+        "Manual validation -- error-prone, inconsistent, not maintainable"
+      ]
+    },
+    {
+      "topic": "Socket.IO multi-pod scaling",
+      "choice": "@socket.io/redis-adapter for cross-pod event broadcasting",
+      "rationale": "The Redis adapter allows Socket.IO events emitted from any pod to be received by clients connected to any other pod. This is the officially recommended approach for Socket.IO horizontal scaling.",
+      "alternatives": [
+        "Sticky sessions only -- simpler but loses HA when a pod goes down",
+        "Custom pub/sub over Azure Service Bus -- over-engineered for this use case",
+        "Single-pod deployment -- not production-grade"
+      ]
+    },
+    {
+      "topic": "CORS policy",
+      "choice": "Allowlisted origins via CORS_ORIGINS environment variable",
+      "rationale": "The POC uses wildcard CORS which is insecure. An allowlist restricts access to known frontend domains while remaining configurable per environment.",
+      "alternatives": [
+        "Keep wildcard CORS -- insecure for production",
+        "Hardcoded domain list -- inflexible across environments",
+        "No CORS (same-origin only) -- would break the current architecture where frontend is served separately"
+      ]
+    },
+    {
+      "topic": "Error handling pattern",
+      "choice": "Typed error classes (AppError hierarchy) with centralized error handler middleware",
+      "rationale": "Typed errors allow services to express domain errors (NotFound, Conflict, Validation) without knowing HTTP status codes. The centralized handler maps error types to HTTP responses and ensures consistent error format.",
+      "alternatives": [
+        "Status code conventions in services -- leaks HTTP concerns into business logic",
+        "Result/Either pattern -- more functional but unfamiliar to most Node.js developers",
+        "Return null/false for errors -- loses error context (current POC pattern)"
+      ]
+    },
+    {
+      "topic": "MES proxy implementation",
+      "choice": "Replace raw https.request with proper HTTP client, add timeout, retry, and circuit breaker",
+      "rationale": "The POC uses raw Node.js https.request which lacks proper timeout handling, retry logic, and error recovery. A production proxy needs resilience patterns to handle external service instability.",
+      "alternatives": [
+        "Keep raw https.request -- fragile, no retry or timeout",
+        "Use a full API gateway -- over-engineered for a single proxy target",
+        "Use axios -- heavier than needed, undici is built into modern Node.js"
+      ]
+    },
+    {
+      "topic": "FCM project ID configuration",
+      "choice": "Environment variable FCM_PROJECT_ID instead of hardcoded value",
+      "rationale": "Hardcoding the Firebase project ID makes the code environment-specific. An environment variable allows the same code to target different Firebase projects in dev, staging, and production.",
+      "alternatives": [
+        "Keep hardcoded -- inflexible, prevents multi-environment deployment",
+        "Configuration file -- less suitable for container/K8s secret management",
+        "Azure App Configuration -- adds dependency for a single value"
+      ]
+    },
+    {
+      "topic": "Notification reliability",
+      "choice": "Retry with exponential backoff and dead letter persistence for failed notifications",
+      "rationale": "FCM can experience transient failures. Retry ensures delivery for temporary issues, while dead letter persistence ensures no notification is silently lost for investigation.",
+      "alternatives": [
+        "Fire-and-forget (current POC) -- silently loses notifications on failure",
+        "Full message queue (e.g., Azure Service Bus) -- over-engineered for current scale",
+        "Retry without dead letter -- retries help but permanent failures are still lost"
+      ]
+    },
+    {
+      "topic": "Logging strategy",
+      "choice": "Structured JSON logging with correlation IDs replacing console.log",
+      "rationale": "Structured logs enable proper log aggregation, searching, and alerting in production observability tools. Correlation IDs tie together all log entries for a single request across services.",
+      "alternatives": [
+        "Keep console.log (current POC) -- not searchable, no structure",
+        "External logging library (winston/pino) -- pino is recommended for structured JSON output",
+        "Application Insights SDK -- vendor lock-in but provides deep Azure integration"
+      ]
+    },
+    {
+      "topic": "Modular monolith vs microservices",
+      "choice": "Keep modular monolith architecture with clear service boundaries",
+      "rationale": "The system's scale (single warehouse, ~20 stations) does not justify microservice overhead. The modular monolith with dependency injection provides clean separation while keeping deployment and operational complexity minimal.",
+      "alternatives": [
+        "Microservices -- adds network overhead, deployment complexity, and operational burden for minimal benefit at this scale",
+        "Serverless functions -- poor fit for WebSocket-based real-time communication",
+        "Monolith without module boundaries -- the current POC structure is close to this; production needs cleaner separation"
+      ]
+    }
+  ],
+  "crossDomainDependencies": [
+    {
+      "from": "design-backend",
+      "to": "design-data",
+      "description": "Backend services depend on repository interfaces and database schema. The new ErrorReports entity must be defined in the data schema. The StationStateService Redis data model needs data domain documentation. Database connection pooling configuration must align with infrastructure capacity."
+    },
+    {
+      "from": "design-backend",
+      "to": "design-frontend",
+      "description": "REST API contracts (request/response schemas) and Socket.IO event contracts (event names, payload shapes) are the integration surface between backend and frontend. The station-update broadcast payload shape and error response format must be agreed upon."
+    },
+    {
+      "from": "design-backend",
+      "to": "design-security",
+      "description": "CORS origin allowlist, rate limiting configuration, Azure AD token proxy access controls, Socket.IO connection authentication middleware, and service account credential management (Kubernetes secrets) all require security domain coordination."
+    },
+    {
+      "from": "design-backend",
+      "to": "design-infrastructure",
+      "description": "Health check endpoint contracts for Kubernetes probes, Redis deployment topology, structured logging format for log aggregation, graceful shutdown handling, resource limits, HPA triggers, and Socket.IO sticky sessions or Redis adapter configuration require infrastructure domain coordination."
+    }
+  ]
+}

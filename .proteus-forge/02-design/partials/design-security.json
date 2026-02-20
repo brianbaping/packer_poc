@@ -1,0 +1,257 @@
+{
+  "domainId": "design-security",
+  "specialist": "security-designer",
+  "generatedAt": "2026-02-20T14:00:00Z",
+  "services": [
+    {
+      "id": "svc-authentication",
+      "name": "Authentication Service",
+      "description": "Handles user login with bcrypt password verification, JWT access/refresh token generation, token refresh, and logout. Replaces the POC username-only authentication with proper credential verification and stateless JWT sessions.",
+      "implementsFeatures": ["feat-005", "feat-300"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/auth/login", "methods": ["POST"] },
+        { "type": "REST", "path": "/auth/refresh", "methods": ["POST"] },
+        { "type": "REST", "path": "/auth/logout", "methods": ["POST"] }
+      ],
+      "ownedEntities": ["RefreshTokens"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-authorization",
+      "name": "Authorization Middleware",
+      "description": "Express middleware that verifies JWT access tokens on all protected routes and enforces role-based access control (packer, supervisor, admin). Provides authenticate() and authorize(...roles) middleware functions.",
+      "implementsFeatures": ["feat-300"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/*", "methods": ["GET", "POST", "PUT", "DELETE"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-rate-limiting",
+      "name": "Rate Limiting Service",
+      "description": "Redis-backed rate limiting for authentication endpoints (5 attempts/15min), user creation (10/hr), token refresh (10/15min), error reporting (20/15min), and general API (100/15min). Shares counters across pods via Redis.",
+      "implementsFeatures": ["feat-003"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-azure-ad-token",
+      "name": "Azure AD Token Service",
+      "description": "OAuth 2.0 client credentials flow for Azure AD token acquisition with caching (5-minute refresh buffer), retry with exponential backoff, and scope validation. Tokens are used server-side only for MES API proxy calls; the direct token endpoint is removed in production.",
+      "implementsFeatures": ["feat-013", "feat-350"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/services/*", "methods": ["GET", "POST", "PUT", "DELETE"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-fcm-token",
+      "name": "FCM Token Service",
+      "description": "JWT creation for Firebase Cloud Messaging using RSA-SHA256 signing with service account credentials loaded from secrets management (not file system). Caches tokens for 55 minutes. FCM project ID is configurable via environment variable instead of hardcoded.",
+      "implementsFeatures": ["feat-360"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-app-configuration",
+      "name": "Configuration Service",
+      "description": "Centralized configuration management with Azure App Configuration as primary source and environment variables as fallback. Extended to support secrets retrieval from Azure Key Vault for sensitive values. Non-sensitive configuration keys include CORS origins, FCM project ID, rate limit settings, and audit log retention.",
+      "implementsFeatures": ["feat-015"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-secrets-manager",
+      "name": "Secrets Manager",
+      "description": "Tiered secrets management service. Tier 1: Azure Key Vault with Managed Identity (production). Tier 2: Kubernetes Secrets (staging). Tier 3: Environment variables (development). Manages JWT signing keys, Azure AD client secrets, database passwords, and Firebase service account credentials.",
+      "implementsFeatures": ["feat-015"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-audit-logging",
+      "name": "Security Audit Service",
+      "description": "Records security-relevant events (login success/failure, authorization denials, rate limiting hits, user management operations, WebSocket auth events) to a dedicated SecurityAuditLog table with configurable retention (default 90 days).",
+      "implementsFeatures": ["feat-300", "feat-003"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/audit-logs", "methods": ["GET"] }
+      ],
+      "ownedEntities": ["SecurityAuditLog"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-input-validation",
+      "name": "Input Validation Framework",
+      "description": "Zod-based request validation middleware applied to all API endpoints. Validates request body, query parameters, and URL parameters against typed schemas. Returns structured 400 errors with field-level details on validation failure.",
+      "implementsFeatures": ["feat-005", "feat-300"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-security-headers",
+      "name": "Security Headers Middleware",
+      "description": "Helmet.js-based middleware setting Content-Security-Policy, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and other security headers. CSP is configured to allow self-origin scripts, inline styles (for React), WebSocket connections, and data: URIs for images.",
+      "implementsFeatures": [],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-cors",
+      "name": "CORS Middleware",
+      "description": "Replaces the POC permissive CORS (*) with a configurable origin allowlist loaded from CORS_ALLOWED_ORIGINS configuration. Supports credentials for HttpOnly cookie-based refresh tokens. Applied to both Express HTTP and Socket.IO WebSocket connections.",
+      "implementsFeatures": [],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-websocket-auth",
+      "name": "WebSocket Authentication Middleware",
+      "description": "Socket.IO middleware that verifies JWT tokens on connection handshake. Rejects unauthenticated connections. Provides socket.user context for event-level authorization (e.g., supervisor-only events). Handles token expiry by requiring client reconnection with refreshed token.",
+      "implementsFeatures": ["feat-300"],
+      "exposedInterfaces": [
+        { "type": "WebSocket", "path": "/socket.io", "methods": [] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "Authentication mechanism",
+      "choice": "bcrypt password hashing with JWT access/refresh tokens",
+      "rationale": "Warehouse workers need simple password-based login. bcrypt provides strong hashing with built-in salting. JWT enables stateless auth across load-balanced pods. Refresh tokens (8-hour TTL) align with shift-based work patterns. Access tokens (15-minute TTL) limit exposure from token theft.",
+      "alternatives": [
+        "Azure AD SSO for user authentication (rejected: warehouse stations are shared kiosks without individual AD accounts)",
+        "Session cookies with server-side store (rejected: requires sticky sessions or shared session store; JWT is more scalable for Kubernetes)",
+        "OAuth 2.0 PKCE flow (rejected: adds complexity for an internal warehouse application with no third-party identity provider for workers)"
+      ]
+    },
+    {
+      "topic": "Password complexity requirements",
+      "choice": "Minimum 6 characters, no complexity rules",
+      "rationale": "Warehouse packers need simple, memorable passwords. Complex requirements lead to written-down passwords in a warehouse environment, which is worse security than a simple memorable password. Supervisors can use stronger passwords per organizational policy.",
+      "alternatives": [
+        "Minimum 8 characters with uppercase, lowercase, number, special character (rejected: impractical for warehouse workers with shared stations and gloved hands)",
+        "PIN-based authentication (rejected: too weak for a networked application, vulnerable to shoulder surfing)"
+      ]
+    },
+    {
+      "topic": "Authorization model",
+      "choice": "Role-based access control (RBAC) with three roles: packer, supervisor, admin",
+      "rationale": "The POC already implicitly defines these roles in its user model. RBAC is straightforward to implement, understand, and audit. The warehouse has clear role boundaries: packers pack, supervisors oversee, admins manage the system.",
+      "alternatives": [
+        "Attribute-based access control (ABAC) (rejected: over-engineered for three distinct roles)",
+        "Permission-based system with fine-grained permissions (rejected: unnecessary complexity for a warehouse application with clear role boundaries)"
+      ]
+    },
+    {
+      "topic": "Input validation library",
+      "choice": "Zod",
+      "rationale": "Zod provides TypeScript-first schema inference (useful for future TypeScript migration), smaller bundle size than Joi, and a simpler API. Its parse/safeParse pattern integrates cleanly with Express middleware.",
+      "alternatives": [
+        "Joi (rejected: larger bundle, Hapi-centric API, but would also be acceptable)",
+        "express-validator (rejected: less composable, validation logic mixed with route definitions)",
+        "Manual validation (rejected: error-prone, inconsistent, no schema reuse)"
+      ]
+    },
+    {
+      "topic": "Secrets management strategy",
+      "choice": "Tiered approach: Azure Key Vault (production) > Kubernetes Secrets (staging) > Environment variables (development)",
+      "rationale": "Azure Key Vault with Managed Identity is the most secure approach for AKS-hosted applications and eliminates credential storage entirely for production. The tiered fallback ensures the application works across all environments without code changes.",
+      "alternatives": [
+        "HashiCorp Vault (rejected: requires additional infrastructure; Azure Key Vault is native to the existing Azure ecosystem)",
+        "Encrypted .env files (rejected: file-based secrets are harder to rotate and audit)",
+        "AWS Secrets Manager (rejected: application is Azure-native)"
+      ]
+    },
+    {
+      "topic": "CORS policy",
+      "choice": "Configurable origin allowlist from CORS_ALLOWED_ORIGINS environment variable",
+      "rationale": "Moving from wildcard (*) to an allowlist prevents unauthorized domains from making API requests. Loading origins from configuration allows different values per environment (dev, staging, production) without code changes.",
+      "alternatives": [
+        "Hardcoded origin list (rejected: inflexible, requires code changes for new domains)",
+        "Regex-based origin matching (rejected: error-prone regex can accidentally allow unintended origins)",
+        "No CORS (same-origin only via nginx proxy) (rejected: requires all traffic through nginx, limits development flexibility)"
+      ]
+    },
+    {
+      "topic": "Rate limiting backend",
+      "choice": "Redis-backed express-rate-limit via rate-limit-redis",
+      "rationale": "The POC uses in-memory rate limiting which does not share counters across pods. Redis provides a shared counter store, ensuring rate limits are enforced globally across the Kubernetes deployment. Azure Cache for Redis is already available in the Azure ecosystem.",
+      "alternatives": [
+        "In-memory rate limiting per pod (rejected: 3 production pods means 3x the effective rate limit)",
+        "API gateway rate limiting (rejected: adds infrastructure complexity; application-level is simpler for this scale)",
+        "Database-backed rate limiting (rejected: adds unnecessary database load for a high-frequency check)"
+      ]
+    },
+    {
+      "topic": "WebSocket authentication approach",
+      "choice": "JWT verification in Socket.IO middleware on connection handshake",
+      "rationale": "Verifying the JWT at connection time ensures only authenticated users can establish WebSocket connections. The token is passed in socket.handshake.auth (not query string, avoiding URL logging of tokens). Event-level checks provide defense in depth.",
+      "alternatives": [
+        "Per-message token verification (rejected: excessive overhead for high-frequency station status updates)",
+        "Cookie-based WebSocket auth (rejected: Socket.IO auth option is cleaner and more explicit)",
+        "Separate WebSocket authentication event (rejected: leaves a window where unauthenticated sockets can receive broadcasts)"
+      ]
+    },
+    {
+      "topic": "Azure AD token proxy design",
+      "choice": "Eliminate direct token endpoint; all external API calls go through server-side MES proxy",
+      "rationale": "The POC exposes Azure AD tokens directly to the frontend via /api/azure-token. In production, the frontend never needs raw Azure AD tokens because all MES API calls go through the server-side proxy at /api/services/*. This eliminates token exposure in the browser.",
+      "alternatives": [
+        "Keep token endpoint with auth protection (rejected: unnecessary exposure of Azure AD tokens to frontend code)",
+        "Frontend direct-to-MES with frontend-held tokens (rejected: exposes Azure AD credentials in browser; harder to audit and control)"
+      ]
+    },
+    {
+      "topic": "Audit log storage",
+      "choice": "Dedicated SecurityAuditLog database table with 90-day retention",
+      "rationale": "Storing audit logs in the same database keeps the architecture simple and queryable. The 90-day retention balances compliance needs with storage costs. For a warehouse application, database-level audit logging is sufficient without an external SIEM.",
+      "alternatives": [
+        "External logging service (e.g., Azure Monitor, ELK) (rejected: adds infrastructure complexity for a warehouse app; can be added later if needed)",
+        "File-based audit logs (rejected: harder to query, not available across pods)",
+        "Existing ActivityLogs table (rejected: mixing security events with business events complicates querying and retention policies)"
+      ]
+    },
+    {
+      "topic": "Security headers implementation",
+      "choice": "Helmet.js with custom CSP directives",
+      "rationale": "Helmet.js is the standard Express security headers middleware. It sets sensible defaults for all security headers with minimal configuration. Custom CSP directives are needed to allow React inline styles and WebSocket connections.",
+      "alternatives": [
+        "Manual header setting (rejected: error-prone, easy to miss headers, no automatic updates for new security recommendations)",
+        "Nginx-level headers only (rejected: application should set its own security policy; nginx can add additional headers)"
+      ]
+    }
+  ],
+  "crossDomainDependencies": [
+    {
+      "from": "design-security",
+      "to": "design-backend",
+      "description": "Auth middleware (authenticate, authorize) must be integrated into the Express middleware pipeline. The authenticate middleware must run before all protected route handlers. The authorize middleware must be applied per-route with appropriate role lists. Rate limiters must be placed on specific route groups."
+    },
+    {
+      "from": "design-security",
+      "to": "design-data",
+      "description": "Three schema changes required: (1) Users table needs password_hash column (VARCHAR 72) replacing the password column. (2) New RefreshTokens table with columns: id, token (VARCHAR 512, indexed), user_id (FK to Users), workstation_id (VARCHAR 50), expires_at (TIMESTAMP), created_at (TIMESTAMP), revoked_at (TIMESTAMP nullable). (3) New SecurityAuditLog table with columns: id, timestamp, event_type, user_id, username, ip_address, user_agent, details (TEXT), severity. Indexes needed on audit log timestamp, event_type, and user_id."
+    },
+    {
+      "from": "design-security",
+      "to": "design-frontend",
+      "description": "Frontend must store JWT access token in memory (not localStorage/sessionStorage to prevent XSS theft). Authorization header (Bearer token) must be sent on all API requests. Frontend must handle 401 responses with automatic token refresh via HttpOnly cookie. WebSocket connections must pass JWT in socket.handshake.auth.token. CORS_ALLOWED_ORIGINS must include exact frontend deployment URLs. Login form must include password field."
+    },
+    {
+      "from": "design-security",
+      "to": "design-infrastructure",
+      "description": "Azure Key Vault must be provisioned with Managed Identity access for the AKS cluster. Redis (Azure Cache for Redis) is needed for shared rate limiting across pods. TLS termination must be configured at the ingress controller. Kubernetes Secrets must be created for staging environments. Container image security scanning (Trivy) should be added to CI/CD pipeline. Trust proxy configuration needed in Express for correct IP extraction behind load balancer."
+    }
+  ]
+}

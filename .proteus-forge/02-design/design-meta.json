@@ -1,0 +1,551 @@
+{
+  "forgeVersion": "1.0.0",
+  "stage": "design",
+  "generatedAt": "2026-02-20T19:00:00Z",
+  "architectureStyle": "modular-monolith",
+  "targetStack": {
+    "runtime": "Node.js 22 LTS",
+    "language": "JavaScript (ES2022+)",
+    "framework": "Express.js 4.x",
+    "database": "PostgreSQL 16 (Azure Database for PostgreSQL Flexible Server)",
+    "cache": "Redis (Azure Cache for Redis)",
+    "containerization": "Docker (multi-stage, node:22-alpine)",
+    "orchestration": "Kubernetes (AKS) with Kustomize",
+    "ci": "GitHub Actions (4 workflows: ci, deploy-dev, deploy-staging, deploy-prod)"
+  },
+  "services": [
+    {
+      "id": "svc-server-bootstrap",
+      "name": "Server Bootstrap",
+      "description": "Main server entry point that initializes Express, Socket.IO, database connections, Redis, all services and repositories in correct dependency order, and orchestrates graceful shutdown.",
+      "implementsFeatures": ["feat-001", "feat-200"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-middleware-pipeline",
+      "name": "Middleware Pipeline",
+      "description": "Express middleware stack including CORS (allowlisted origins), request logging with correlation IDs, body parsing, Helmet.js security headers, rate limiting, Zod validation factory, and centralized error handler.",
+      "implementsFeatures": ["feat-002"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-authentication",
+      "name": "Authentication Service",
+      "description": "Handles user login with bcrypt password verification, JWT access/refresh token generation, token refresh, and logout.",
+      "implementsFeatures": ["feat-005", "feat-300"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/auth/login", "methods": ["POST"] },
+        { "type": "REST", "path": "/auth/refresh", "methods": ["POST"] },
+        { "type": "REST", "path": "/auth/logout", "methods": ["POST"] }
+      ],
+      "ownedEntities": ["RefreshTokens"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-authorization",
+      "name": "Authorization Middleware",
+      "description": "Express middleware verifying JWT access tokens on all protected routes and enforcing role-based access control (packer, supervisor, admin).",
+      "implementsFeatures": ["feat-300"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/*", "methods": ["GET", "POST", "PUT", "DELETE"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-health-check",
+      "name": "Health Check Service",
+      "description": "Kubernetes-compatible health endpoints reporting overall status, database connectivity, Redis connectivity, and service account configuration.",
+      "implementsFeatures": ["feat-004"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/health", "methods": ["GET"] },
+        { "type": "REST", "path": "/health/ready", "methods": ["GET"] },
+        { "type": "REST", "path": "/health/live", "methods": ["GET"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-user-management",
+      "name": "User Management Service",
+      "description": "RESTful CRUD API for user management with role-based querying, input validation via Zod schemas, and rate-limited user creation.",
+      "implementsFeatures": ["feat-006"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/users", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/api/users/:userId", "methods": ["PUT", "DELETE"] }
+      ],
+      "ownedEntities": ["Users"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-reports",
+      "name": "Reports Service",
+      "description": "Analytics and reporting endpoints for daily summaries, packer history, and date-range aggregations via repository layer.",
+      "implementsFeatures": ["feat-007", "feat-008"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/reports/daily-summary", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/reports/packer-history", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/reports/packers", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/reports/date-range-summary", "methods": ["GET"] }
+      ],
+      "ownedEntities": ["WorkSessions", "ActivitySnapshots"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-logging",
+      "name": "Logging Service",
+      "description": "Endpoints for frontend API call performance logging and activity log storage/retrieval with multi-dimensional filtering and pagination.",
+      "implementsFeatures": ["feat-009", "feat-010", "feat-011"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/logs/api", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/api/logs/activity", "methods": ["GET", "POST"] }
+      ],
+      "ownedEntities": ["ApiLogs", "ActivityLogs"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-error-reporting",
+      "name": "Error Reporting Service",
+      "description": "Frontend error reporting endpoint that persists error reports to database and sends FCM notifications.",
+      "implementsFeatures": ["feat-012"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/report-issue", "methods": ["POST"] }
+      ],
+      "ownedEntities": ["ErrorReports"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-azure-ad-token",
+      "name": "Azure AD Token Service",
+      "description": "OAuth 2.0 client credentials flow for Azure AD with caching, retry, and scope validation. Tokens used server-side only via MES proxy.",
+      "implementsFeatures": ["feat-013", "feat-350"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/services/*", "methods": ["GET", "POST", "PUT", "DELETE"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-mes-proxy",
+      "name": "MES API Proxy Service",
+      "description": "Proxy endpoint forwarding authenticated requests to external MES API with Bearer token injection, subscription key, timeout handling, retry logic, and circuit breaker.",
+      "implementsFeatures": ["feat-014"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/services/*", "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-socket-handlers",
+      "name": "Socket.IO Event Handler Service",
+      "description": "Real-time WebSocket event handler managing station registration, status updates, help requests, maintenance, out-of-work, supervisor messaging, and disconnect/session cleanup. All events validated with Zod.",
+      "implementsFeatures": ["feat-210", "feat-220", "feat-230", "feat-240", "feat-250", "feat-260", "feat-270", "feat-280"],
+      "exposedInterfaces": [
+        { "type": "WebSocket", "path": "/socket.io", "methods": ["register-station", "station-status", "request-help", "clear-help", "maintenance", "out-of-work", "supervisor-message", "acknowledge-message", "get-all-stations"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-station-state",
+      "name": "Station State Service",
+      "description": "Redis-backed station state manager replacing in-memory Map. Provides get/set/delete/getAll/findByUsername operations with 24h TTL and in-memory fallback.",
+      "implementsFeatures": ["feat-250"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-session",
+      "name": "Session Lifecycle Service",
+      "description": "Business logic for work session lifecycle: start, close with time tracking calculations, snapshot saving, and unclosed session cleanup on server restart.",
+      "implementsFeatures": ["feat-310"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["WorkSessions", "ActivitySnapshots", "StatusLogs"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-time-tracking",
+      "name": "Time Tracking Service",
+      "description": "Calculates session time breakdowns (active, maintenance, out-of-work) from status log transitions with TIMESTAMPTZ handling.",
+      "implementsFeatures": ["feat-320"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["StatusLogs"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-notification",
+      "name": "Notification Service",
+      "description": "Firebase Cloud Messaging integration with topic and device token targeting, retry with exponential backoff, dead letter persistence, and data-driven notification templates.",
+      "implementsFeatures": ["feat-400", "feat-410"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-rate-limiting",
+      "name": "Rate Limiting Service",
+      "description": "Redis-backed rate limiting for auth, user creation, token refresh, error reporting, and general API endpoints. Shares counters across pods.",
+      "implementsFeatures": ["feat-003"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-fcm-token",
+      "name": "FCM Token Service",
+      "description": "JWT creation for Firebase Cloud Messaging using RSA-SHA256 signing with service account credentials from secrets management. Configurable FCM project ID.",
+      "implementsFeatures": ["feat-360"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-app-configuration",
+      "name": "Configuration Service",
+      "description": "Centralized configuration with Azure App Configuration primary, environment variable fallback, and Azure Key Vault for secrets.",
+      "implementsFeatures": ["feat-015"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-audit-logging",
+      "name": "Security Audit Service",
+      "description": "Records security-relevant events to SecurityAuditLog table with configurable 90-day retention.",
+      "implementsFeatures": ["feat-300", "feat-003"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/api/audit-logs", "methods": ["GET"] }
+      ],
+      "ownedEntities": ["SecurityAuditLog"],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-input-validation",
+      "name": "Input Validation Framework",
+      "description": "Zod-based request validation middleware applied to all API endpoints and WebSocket event payloads.",
+      "implementsFeatures": ["feat-005", "feat-300"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-security-headers",
+      "name": "Security Headers Middleware",
+      "description": "Helmet.js middleware setting CSP, HSTS, X-Frame-Options, and other security headers.",
+      "implementsFeatures": [],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-cors",
+      "name": "CORS Middleware",
+      "description": "Configurable origin allowlist replacing POC permissive CORS. Applied to both Express HTTP and Socket.IO.",
+      "implementsFeatures": [],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-websocket-auth",
+      "name": "WebSocket Authentication Middleware",
+      "description": "Socket.IO middleware verifying JWT tokens on connection handshake with event-level authorization checks.",
+      "implementsFeatures": ["feat-300"],
+      "exposedInterfaces": [
+        { "type": "WebSocket", "path": "/socket.io", "methods": [] }
+      ],
+      "ownedEntities": [],
+      "discipline": "backend"
+    },
+    {
+      "id": "svc-packer-app",
+      "name": "Packer Station Application",
+      "description": "React SPA for warehouse packer workstations providing barcode scanning, picklist management, box management, help requests, and activity logging.",
+      "implementsFeatures": ["feat-500", "feat-510", "feat-520", "feat-530", "feat-540", "feat-550", "feat-560"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "frontend"
+    },
+    {
+      "id": "svc-supervisor-app",
+      "name": "Supervisor Dashboard Application",
+      "description": "React SPA for supervisors providing real-time station monitoring, help request management, messaging, user management, and staffing calculator.",
+      "implementsFeatures": ["feat-600", "feat-610", "feat-620", "feat-630", "feat-640"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "frontend"
+    },
+    {
+      "id": "svc-shared-lib",
+      "name": "Shared Frontend Library",
+      "description": "Internal @packing/shared package providing API client, auth token management, WebSocket client and event constants, React hooks and contexts, error boundary, error reporter, and shared utilities.",
+      "implementsFeatures": ["feat-700", "feat-710", "feat-720", "feat-730", "feat-740", "feat-750", "feat-760", "feat-770"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "frontend"
+    },
+    {
+      "id": "svc-database",
+      "name": "Database Service",
+      "description": "PostgreSQL-only connection management with pooling, retry logic, transaction support, health checks, and graceful shutdown.",
+      "implementsFeatures": ["feat-100"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-schema-config",
+      "name": "Schema Configuration",
+      "description": "Static table name constants under packer PostgreSQL schema. Single canonical snake_case naming convention.",
+      "implementsFeatures": ["feat-101", "feat-102"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["users", "work_sessions", "activity_snapshots", "status_logs", "api_logs", "activity_logs", "user_settings"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-user-repository",
+      "name": "User Repository",
+      "description": "Data access layer for user CRUD with role-based filtering via PostgreSQL array queries, soft-delete, and Redis cache-aside.",
+      "implementsFeatures": ["feat-110"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["users"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-session-repository",
+      "name": "Session Repository",
+      "description": "Data access layer for work session lifecycle management with date-range queries and statistics aggregation.",
+      "implementsFeatures": ["feat-120"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["work_sessions"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-activity-repository",
+      "name": "Activity Repository",
+      "description": "Unified data access for activity logs, API logs, and status logs on partitioned tables with cursor-based pagination.",
+      "implementsFeatures": ["feat-130", "feat-160"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["activity_logs", "api_logs", "status_logs"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-snapshot-repository",
+      "name": "Snapshot Repository",
+      "description": "Data access layer for activity snapshots with retention cleanup support.",
+      "implementsFeatures": ["feat-140"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["activity_snapshots"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-user-settings-repository",
+      "name": "User Settings Repository",
+      "description": "Data access layer for per-user key-value settings stored as JSONB.",
+      "implementsFeatures": ["feat-102"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["user_settings"],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-migration-runner",
+      "name": "Migration Runner",
+      "description": "Database migration management using node-pg-migrate. Runs on application startup.",
+      "implementsFeatures": ["feat-890"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-retention-manager",
+      "name": "Data Retention Manager",
+      "description": "Scheduled data retention via partition drops and batch deletes with Azure Blob Storage archive.",
+      "implementsFeatures": ["feat-150"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "data"
+    },
+    {
+      "id": "svc-docker-build",
+      "name": "Multi-Stage Docker Build",
+      "description": "Three-stage build: dependency installer, frontend builder, production image with nginx + Node.js + supervisord.",
+      "implementsFeatures": ["feat-800", "feat-810"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-nginx",
+      "name": "Nginx Reverse Proxy and Static Server",
+      "description": "Externalized nginx config serving frontend static assets, proxying API/auth/health to Node.js, WebSocket proxy, security headers, gzip compression.",
+      "implementsFeatures": ["feat-820"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/", "methods": ["GET"] },
+        { "type": "REST", "path": "/supervisor", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/*", "methods": ["GET", "POST", "PUT", "DELETE"] },
+        { "type": "REST", "path": "/auth/*", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/health/*", "methods": ["GET"] },
+        { "type": "WebSocket", "path": "/socket.io/", "methods": ["GET"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-k8s-base",
+      "name": "Kubernetes Base Deployment",
+      "description": "Kustomize base with hardened deployment, PodDisruptionBudget, NetworkPolicy, and Service with ClientIP session affinity.",
+      "implementsFeatures": ["feat-840"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-k8s-health",
+      "name": "Kubernetes Health Check System",
+      "description": "Three-probe strategy: startup probe (150s boot), liveness on /health/live, readiness on /health/ready.",
+      "implementsFeatures": ["feat-830"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-k8s-overlays",
+      "name": "Kubernetes Environment Overlays",
+      "description": "Three Kustomize overlays: dev (1 replica), staging (2 replicas, new), prod (3 replicas with HPA 3-8).",
+      "implementsFeatures": ["feat-850"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-cicd",
+      "name": "CI/CD Pipeline",
+      "description": "Four GitHub Actions workflows: ci, deploy-dev, deploy-staging (with approval gate), deploy-prod (with automated rollback). ACR image registry.",
+      "implementsFeatures": ["feat-860"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-test-automation",
+      "name": "Test Automation Pipeline",
+      "description": "Test pyramid with enforced coverage thresholds, re-enabled Playwright E2E, Trivy security scanning, k6 performance tests.",
+      "implementsFeatures": ["feat-870"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-env-config",
+      "name": "Environment Configuration Management",
+      "description": "Four-tier environment strategy with Azure Key Vault secrets, Kubernetes ConfigMaps, and build-time variables.",
+      "implementsFeatures": ["feat-880"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-redis",
+      "name": "Redis Infrastructure",
+      "description": "Azure Cache for Redis providing station state persistence, Socket.IO adapter, session cache, rate limit counters, and token cache.",
+      "implementsFeatures": ["feat-830", "feat-840", "feat-850"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-observability",
+      "name": "Observability Stack",
+      "description": "Structured JSON logging via pino, Prometheus metrics endpoint, OpenTelemetry tracing, alerting rules.",
+      "implementsFeatures": ["feat-830", "feat-860"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/metrics", "methods": ["GET"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "devops"
+    }
+  ],
+  "sharedInfrastructure": {
+    "apiGateway": false,
+    "centralLogging": "Structured JSON logging via pino with correlation IDs, shipped to Azure Monitor or ELK via container stdout",
+    "monitoring": "Prometheus metrics endpoint (/metrics) with prom-client, OpenTelemetry tracing, Azure Monitor integration"
+  },
+  "featureToServiceMap": {
+    "feat-001": "svc-server-bootstrap",
+    "feat-002": "svc-middleware-pipeline",
+    "feat-003": "svc-rate-limiting",
+    "feat-004": "svc-health-check",
+    "feat-005": "svc-authentication",
+    "feat-006": "svc-user-management",
+    "feat-007": "svc-reports",
+    "feat-008": "svc-reports",
+    "feat-009": "svc-logging",
+    "feat-010": "svc-logging",
+    "feat-011": "svc-logging",
+    "feat-012": "svc-error-reporting",
+    "feat-013": "svc-azure-ad-token",
+    "feat-014": "svc-mes-proxy",
+    "feat-015": "svc-app-configuration",
+    "feat-100": "svc-database",
+    "feat-101": "svc-schema-config",
+    "feat-102": "svc-schema-config",
+    "feat-110": "svc-user-repository",
+    "feat-120": "svc-session-repository",
+    "feat-130": "svc-activity-repository",
+    "feat-140": "svc-snapshot-repository",
+    "feat-150": "svc-retention-manager",
+    "feat-160": "svc-activity-repository",
+    "feat-200": "svc-server-bootstrap",
+    "feat-210": "svc-socket-handlers",
+    "feat-220": "svc-socket-handlers",
+    "feat-230": "svc-socket-handlers",
+    "feat-240": "svc-socket-handlers",
+    "feat-250": "svc-station-state",
+    "feat-260": "svc-socket-handlers",
+    "feat-270": "svc-socket-handlers",
+    "feat-280": "svc-socket-handlers",
+    "feat-300": "svc-authentication",
+    "feat-310": "svc-session",
+    "feat-320": "svc-time-tracking",
+    "feat-350": "svc-azure-ad-token",
+    "feat-360": "svc-fcm-token",
+    "feat-400": "svc-notification",
+    "feat-410": "svc-notification",
+    "feat-500": "svc-packer-app",
+    "feat-510": "svc-packer-app",
+    "feat-520": "svc-packer-app",
+    "feat-530": "svc-packer-app",
+    "feat-540": "svc-packer-app",
+    "feat-550": "svc-packer-app",
+    "feat-560": "svc-packer-app",
+    "feat-600": "svc-supervisor-app",
+    "feat-610": "svc-supervisor-app",
+    "feat-620": "svc-supervisor-app",
+    "feat-630": "svc-supervisor-app",
+    "feat-640": "svc-supervisor-app",
+    "feat-700": "svc-shared-lib",
+    "feat-710": "svc-shared-lib",
+    "feat-720": "svc-shared-lib",
+    "feat-730": "svc-shared-lib",
+    "feat-740": "svc-shared-lib",
+    "feat-750": "svc-shared-lib",
+    "feat-760": "svc-shared-lib",
+    "feat-770": "svc-shared-lib",
+    "feat-800": "svc-docker-build",
+    "feat-810": "svc-docker-build",
+    "feat-820": "svc-nginx",
+    "feat-830": "svc-k8s-health",
+    "feat-840": "svc-k8s-base",
+    "feat-850": "svc-k8s-overlays",
+    "feat-860": "svc-cicd",
+    "feat-870": "svc-test-automation",
+    "feat-880": "svc-env-config",
+    "feat-890": "svc-migration-runner"
+  }
+}

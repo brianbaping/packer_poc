@@ -1,0 +1,234 @@
+{
+  "domainId": "design-infrastructure",
+  "specialist": "infrastructure-designer",
+  "generatedAt": "2026-02-20T18:30:00Z",
+  "services": [
+    {
+      "id": "svc-docker-build",
+      "name": "Multi-Stage Docker Build",
+      "description": "Three-stage Docker build pipeline: dependency installer (cached independently), frontend builder (Vite for packer-app and supervisor-app), and production image (node:22-alpine with nginx + supervisord). Includes .dockerignore, npm cache mounts, non-root user, OCI labels, and Trivy security scanning.",
+      "implementsFeatures": ["feat-800", "feat-810"],
+      "exposedInterfaces": [],
+      "ownedEntities": ["Dockerfile", ".dockerignore", "nginx/default.conf", "supervisord.conf"],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-nginx",
+      "name": "Nginx Reverse Proxy and Static Server",
+      "description": "Externalized nginx configuration file serving frontend static assets with caching headers, proxying API/auth/health to Node.js backend, WebSocket proxy with 24h timeout for Socket.IO, security headers (CSP, X-Frame-Options, etc.), gzip compression, and rate limiting zones.",
+      "implementsFeatures": ["feat-820"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/", "methods": ["GET"] },
+        { "type": "REST", "path": "/supervisor", "methods": ["GET"] },
+        { "type": "REST", "path": "/api/*", "methods": ["GET", "POST", "PUT", "DELETE"] },
+        { "type": "REST", "path": "/auth/*", "methods": ["GET", "POST"] },
+        { "type": "REST", "path": "/health/*", "methods": ["GET"] },
+        { "type": "WebSocket", "path": "/socket.io/", "methods": ["GET"] },
+        { "type": "REST", "path": "/nginx-health", "methods": ["GET"] }
+      ],
+      "ownedEntities": ["nginx/default.conf"],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-k8s-health",
+      "name": "Kubernetes Health Check System",
+      "description": "Three-probe health check strategy: startup probe (allows 150s boot), liveness probe on /health/live (detects hung process), and readiness probe on /health/ready (verifies database connectivity). Coordinates with backend to add Redis status to readiness check.",
+      "implementsFeatures": ["feat-830"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/health/live", "methods": ["GET"] },
+        { "type": "REST", "path": "/health/ready", "methods": ["GET"] },
+        { "type": "REST", "path": "/health", "methods": ["GET"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-k8s-base",
+      "name": "Kubernetes Base Deployment",
+      "description": "Kustomize base with hardened deployment (non-root security context, rolling update strategy with maxUnavailable:0, topology spread constraints), PodDisruptionBudget, NetworkPolicy (restricting ingress to port 3001, egress to HTTPS/SQL/Redis/DNS), and Service with ClientIP session affinity.",
+      "implementsFeatures": ["feat-840"],
+      "exposedInterfaces": [],
+      "ownedEntities": [
+        "manifests/base/deployment.yaml",
+        "manifests/base/service.yaml",
+        "manifests/base/configmap.yaml",
+        "manifests/base/namespace.yaml",
+        "manifests/base/serviceaccount.yaml",
+        "manifests/base/pdb.yaml",
+        "manifests/base/networkpolicy.yaml",
+        "manifests/base/kustomization.yaml"
+      ],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-k8s-overlays",
+      "name": "Kubernetes Environment Overlays",
+      "description": "Three Kustomize overlays: dev (1 replica, 100m/500m CPU, permissive network), staging (2 replicas, 200m/500m CPU, restrictive network, PDB), prod (3 replicas with HPA 3-8, 200m/1000m CPU, restrictive network, PDB min 2, topology spread). Staging overlay is new addition between dev and prod.",
+      "implementsFeatures": ["feat-850"],
+      "exposedInterfaces": [],
+      "ownedEntities": [
+        "manifests/overlays/dev/kustomization.yaml",
+        "manifests/overlays/staging/kustomization.yaml",
+        "manifests/overlays/prod/kustomization.yaml",
+        "manifests/overlays/prod/hpa.yaml"
+      ],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-cicd",
+      "name": "CI/CD Pipeline",
+      "description": "Four GitHub Actions workflows: ci.yml (lint, test, coverage threshold, Docker build validation, Trivy scan on every PR), deploy-dev.yml (build+push+deploy to AKS dev on main push), deploy-staging.yml (promote image, deploy to staging, E2E+load tests, manual approval gate), deploy-prod.yml (semantic version tag, rolling deploy with automated rollback on health check failure). Migrates to ACR from Docker Hub. Secrets via Azure Key Vault + CSI driver.",
+      "implementsFeatures": ["feat-860"],
+      "exposedInterfaces": [],
+      "ownedEntities": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/deploy-dev.yml",
+        ".github/workflows/deploy-staging.yml",
+        ".github/workflows/deploy-prod.yml"
+      ],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-test-automation",
+      "name": "Test Automation Pipeline",
+      "description": "Test pyramid with coverage thresholds (70% lines, 60% branches enforced in CI). Unit tests via Vitest across all workspaces including supervisor-app. Integration tests with Supertest and in-memory SQLite. E2E tests re-enabled via Playwright with SQLite initialization, covering packer and supervisor flows. Security scanning via Trivy and npm audit. Performance testing with k6 on staging.",
+      "implementsFeatures": ["feat-870"],
+      "exposedInterfaces": [],
+      "ownedEntities": [
+        "vitest.config.js",
+        "vitest.workspace.js",
+        "playwright.config.js",
+        ".github/workflows/ci.yml"
+      ],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-env-config",
+      "name": "Environment Configuration Management",
+      "description": "Four-tier environment strategy (local, dev, staging, prod). Non-sensitive config via Kubernetes ConfigMaps (PORT, DB_TYPE, LOG_LEVEL, REDIS_DB, NODE_ENV). Secrets via Azure Key Vault with CSI Secret Store Driver and Workload Identity. One Key Vault per environment. Auto-rotation support. Build-time variables (VITE_*) as GitHub vars.",
+      "implementsFeatures": ["feat-880"],
+      "exposedInterfaces": [],
+      "ownedEntities": [
+        "manifests/base/configmap.yaml",
+        "manifests/base/secret-provider-class.yaml"
+      ],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-redis",
+      "name": "Redis Infrastructure",
+      "description": "Azure Cache for Redis providing: station state persistence (replacing in-memory Map), Socket.IO Redis adapter for multi-pod WebSocket broadcasting, session cache, and Azure AD token cache. Production: Standard C1 (1GB replicated, TLS). Dev/staging: Basic C0 (250MB). Key prefix: packer:. Enables horizontal pod autoscaling for WebSocket workloads.",
+      "implementsFeatures": ["feat-830", "feat-840", "feat-850"],
+      "exposedInterfaces": [],
+      "ownedEntities": [],
+      "discipline": "devops"
+    },
+    {
+      "id": "svc-observability",
+      "name": "Observability Stack",
+      "description": "Structured JSON logging via pino with correlation IDs propagated from HTTP to WebSocket. Prometheus metrics endpoint (/metrics) with prom-client exposing HTTP, WebSocket, station, packing, and database query metrics. OpenTelemetry tracing with auto-instrumentation for Express, HTTP, and database. Alerting rules for pod restarts, error rates, WebSocket drops, and latency.",
+      "implementsFeatures": ["feat-830", "feat-860"],
+      "exposedInterfaces": [
+        { "type": "REST", "path": "/metrics", "methods": ["GET"] }
+      ],
+      "ownedEntities": [],
+      "discipline": "devops"
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "Docker base image version",
+      "choice": "node:22-alpine (LTS) pinned by digest",
+      "rationale": "Node 22 is the current LTS line, Alpine provides minimal attack surface and small image size. Pinning by digest ensures reproducible builds. The POC used node:24-alpine which is not yet LTS.",
+      "alternatives": ["node:24-alpine (current in POC)", "node:22-slim (Debian-based)", "distroless Node.js image"]
+    },
+    {
+      "topic": "Nginx configuration management",
+      "choice": "External nginx config file COPYed into Docker image",
+      "rationale": "The POC generates nginx config via echo commands in the Dockerfile, making it hard to read, lint, and maintain. An external file enables version control, syntax highlighting, and nginx config linting in CI.",
+      "alternatives": ["Keep inline echo approach", "Use envsubst for templated nginx config", "Replace nginx with Caddy"]
+    },
+    {
+      "topic": "Container registry",
+      "choice": "Azure Container Registry (ACR) with managed identity pull",
+      "rationale": "ACR integrates natively with AKS via managed identity, eliminating image pull secrets. Provides built-in vulnerability scanning, geo-replication, and retention policies. The POC uses Docker Hub which requires managing pull secrets.",
+      "alternatives": ["Docker Hub (current)", "GitHub Container Registry", "Self-hosted Harbor"]
+    },
+    {
+      "topic": "Secret management",
+      "choice": "Azure Key Vault with CSI Secret Store Driver and Workload Identity",
+      "rationale": "Eliminates storing secrets in GitHub Actions. Supports auto-rotation. Workload Identity provides zero-secret pod authentication. The POC creates secrets inline in CI via kubectl, which is fragile and hard to audit.",
+      "alternatives": ["GitHub Actions secrets with kubectl create (current)", "Sealed Secrets", "HashiCorp Vault", "External Secrets Operator"]
+    },
+    {
+      "topic": "Redis provider",
+      "choice": "Azure Cache for Redis (managed service)",
+      "rationale": "Managed service reduces operational burden. Provides automatic patching, replication, TLS, and monitoring. Integrates with Azure Monitor for alerting. Self-managed Redis in Kubernetes would require StatefulSet management, backup scripts, and monitoring.",
+      "alternatives": ["Self-managed Redis in Kubernetes", "AWS ElastiCache", "Redis Cloud"]
+    },
+    {
+      "topic": "Socket.IO multi-pod strategy",
+      "choice": "@socket.io/redis-adapter for pub/sub across pods",
+      "rationale": "Socket.IO Redis adapter is the officially recommended approach for multi-pod WebSocket deployments. It broadcasts events through Redis pub/sub so any pod can serve any client. Combined with ClientIP session affinity, this provides both reliability and performance.",
+      "alternatives": ["Sticky sessions only (no adapter)", "@socket.io/redis-streams-adapter", "Replace Socket.IO with native WebSocket + Redis pub/sub"]
+    },
+    {
+      "topic": "CI/CD workflow structure",
+      "choice": "Four separate workflows: ci, deploy-dev, deploy-staging, deploy-prod",
+      "rationale": "Separating workflows provides clear boundaries, independent triggers, and easier permission management. The staging workflow includes an approval gate before prod promotion. The POC has a single deploy workflow targeting only dev.",
+      "alternatives": ["Single workflow with environment matrix", "Monorepo CI tool (Nx, Turborepo)", "ArgoCD GitOps"]
+    },
+    {
+      "topic": "Kubernetes health check strategy",
+      "choice": "Three-probe system: startup, liveness, readiness",
+      "rationale": "Startup probe allows slow initial boot without affecting liveness detection. Liveness checks the Node.js process responsiveness. Readiness verifies database connectivity before accepting traffic. The POC liveness probe targets / (nginx static) which does not verify backend health.",
+      "alternatives": ["Two-probe (liveness + readiness) as in POC", "Single health endpoint for all probes", "TCP socket probes"]
+    },
+    {
+      "topic": "Staging environment addition",
+      "choice": "Add a staging Kustomize overlay between dev and prod",
+      "rationale": "The POC jumps from dev directly to prod. A staging environment enables running E2E tests, load tests, and manual validation in a production-like environment before promoting to prod. Uses identical resource configuration to prod but with fewer replicas.",
+      "alternatives": ["Dev-only testing before prod (current)", "Feature branch environments", "Canary deployments to prod"]
+    },
+    {
+      "topic": "Structured logging library",
+      "choice": "pino for structured JSON logging",
+      "rationale": "pino is the fastest Node.js JSON logger, has minimal overhead, and supports child loggers for request-scoped context (trace IDs). It outputs newline-delimited JSON that integrates directly with Azure Monitor, ELK, or any log aggregator.",
+      "alternatives": ["winston", "bunyan", "console.log with JSON.stringify (manual)", "Morgan for HTTP only"]
+    },
+    {
+      "topic": "Database backup strategy",
+      "choice": "Azure SQL automatic backups with geo-redundant storage and long-term retention",
+      "rationale": "Azure SQL provides built-in automatic backups with configurable retention. Geo-redundant storage protects against regional outages. Long-term retention policies (weekly for 52 weeks) satisfy compliance requirements. No custom backup scripts needed.",
+      "alternatives": ["Custom pg_dump CronJob", "Azure Backup vault", "Third-party backup tool (Veeam, Commvault)"]
+    },
+    {
+      "topic": "E2E test database strategy in CI",
+      "choice": "SQLite for CI E2E tests with init-sqlite.sql initialization",
+      "rationale": "SQLite requires no external service, starts instantly, and is already supported by the application's database abstraction layer. This unblocks the currently disabled E2E tests without adding PostgreSQL or Azure SQL service containers to CI.",
+      "alternatives": ["PostgreSQL service container in CI", "Azure SQL test instance", "Mock database layer"]
+    }
+  ],
+  "crossDomainDependencies": [
+    {
+      "from": "design-infrastructure",
+      "to": "design-backend",
+      "description": "Backend must implement /health/live and /health/ready endpoints with Redis connectivity status. Backend adopts pino structured JSON logger with agreed format (level, timestamp, service, traceId, message). Backend implements Redis client initialization, station state persistence, and Socket.IO Redis adapter configuration."
+    },
+    {
+      "from": "design-infrastructure",
+      "to": "design-data",
+      "description": "Data specialist owns Azure SQL schema, migration scripts, and connection pooling configuration (pool size, idle timeout). Infrastructure provides the Azure SQL instance, failover group, backup policies, and connection credentials via Key Vault. Coordinate on data retention CronJob for log cleanup."
+    },
+    {
+      "from": "design-infrastructure",
+      "to": "design-frontend",
+      "description": "Frontend defines Vite build configuration and output structure (packer-app to root, supervisor-app to /supervisor). Infrastructure orchestrates builds in Docker and serves via nginx with appropriate caching headers for hashed assets. Frontend must ensure VITE_* build args are documented."
+    },
+    {
+      "from": "design-infrastructure",
+      "to": "design-security",
+      "description": "Security specialist defines TLS certificate requirements, CSP header directives, and network policy rules. Infrastructure implements as nginx security headers, Kubernetes NetworkPolicy, and Key Vault access policies. Security reviews Trivy scan results and npm audit findings."
+    }
+  ]
+}
