@@ -1,0 +1,14 @@
+{
+  "stages": {
+    "inspect": {
+      "timestamp": "2026-02-20T19:43:26.172Z",
+      "teammates": 0,
+      "tier": "claude-haiku-4-5",
+      "duration": "10m 37s",
+      "inputTokens": 118226,
+      "outputTokens": 159510,
+      "estimatedCost": 2.667085099999999
+    }
+  },
+  "totalCost": 2.667085099999999
+}

@@ -1,0 +1,82 @@
+{
+  "forgeVersion": "1.0.0",
+  "stage": "design",
+  "substage": "scope",
+  "generatedAt": "2026-02-20T19:30:00Z",
+  "designDomains": [
+    {
+      "id": "design-backend",
+      "name": "Backend Architecture",
+      "specialist": "backend-designer",
+      "implementsFeatures": [
+        "feat-001", "feat-002", "feat-003", "feat-004", "feat-005", "feat-006",
+        "feat-007", "feat-008", "feat-009", "feat-010", "feat-011",
+        "feat-100", "feat-101", "feat-102", "feat-103", "feat-104", "feat-105",
+        "feat-106", "feat-107", "feat-108", "feat-109",
+        "feat-200", "feat-201", "feat-203", "feat-204",
+        "feat-402", "feat-800", "feat-801", "feat-802", "feat-803", "feat-804", "feat-805", "feat-806",
+        "feat-809", "feat-810"
+      ],
+      "designFocus": "Service structure, Express.js API design, Socket.io WebSocket architecture, middleware pipeline, error handling, external API proxy, FCM/Azure AD integration services, rate limiting, health checks. Address known issues: in-memory station state persistence, O(n²) broadcast scaling, retry/circuit breaker patterns for external APIs, error message sanitization."
+    },
+    {
+      "id": "design-data",
+      "name": "Data Architecture",
+      "specialist": "data-designer",
+      "implementsFeatures": [
+        "feat-012", "feat-013", "feat-014",
+        "feat-300", "feat-301", "feat-302", "feat-303", "feat-304",
+        "feat-305", "feat-306", "feat-307", "feat-308", "feat-309",
+        "feat-310", "feat-311", "feat-312", "feat-313", "feat-314", "feat-315",
+        "feat-612"
+      ],
+      "designFocus": "Database abstraction layer redesign, schema normalization, migration strategy, connection pooling optimization, caching layer (Redis), query performance, data retention and archival strategy. Address known issues: 30-day retention with no archival, schema registry for table naming conventions, parameter conversion across database engines."
+    },
+    {
+      "id": "design-frontend",
+      "name": "Frontend Architecture",
+      "specialist": "frontend-designer",
+      "implementsFeatures": [
+        "feat-110", "feat-111", "feat-112",
+        "feat-400", "feat-401", "feat-402", "feat-403", "feat-404", "feat-405",
+        "feat-406", "feat-407", "feat-408", "feat-409", "feat-410", "feat-411", "feat-412",
+        "feat-413", "feat-414", "feat-415", "feat-416", "feat-417",
+        "feat-418", "feat-419", "feat-420", "feat-421", "feat-422", "feat-423",
+        "feat-424", "feat-425", "feat-426", "feat-427", "feat-428", "feat-429",
+        "feat-430", "feat-431", "feat-432", "feat-433", "feat-434", "feat-435",
+        "feat-436", "feat-437", "feat-438", "feat-439", "feat-440", "feat-441", "feat-442",
+        "feat-443", "feat-444", "feat-445", "feat-446", "feat-447", "feat-448", "feat-449",
+        "feat-500", "feat-501", "feat-502", "feat-503", "feat-504", "feat-505",
+        "feat-506", "feat-507", "feat-508", "feat-509", "feat-510", "feat-511",
+        "feat-512", "feat-513", "feat-514", "feat-515"
+      ],
+      "designFocus": "React component architecture for packer-app and supervisor-app, shared component library, state management strategy, WebSocket hook design, API client layer, barcode scanning workflow, routing, localStorage persistence, toast notifications, modal system, settings management. Address known issues: supervisor-app has 0 test coverage."
+    },
+    {
+      "id": "design-security",
+      "name": "Security Architecture",
+      "specialist": "security-designer",
+      "implementsFeatures": [
+        "feat-015", "feat-016",
+        "feat-202", "feat-205", "feat-206", "feat-207", "feat-208", "feat-209",
+        "feat-210", "feat-211", "feat-212",
+        "feat-807", "feat-808"
+      ],
+      "designFocus": "Authentication redesign (JWT tokens, session binding), authorization middleware (RBAC enforcement), WebSocket authentication, CORS policy hardening, secrets management (Azure Key Vault), input validation/sanitization, error message sanitization. Address ALL CRITICAL and HIGH known issues: unauthenticated CRUD, unguarded WebSocket, CORS wildcard, plaintext credentials, no password verification."
+    },
+    {
+      "id": "design-infrastructure",
+      "name": "Infrastructure & DevOps",
+      "specialist": "infrastructure-designer",
+      "implementsFeatures": [
+        "feat-600", "feat-601", "feat-602", "feat-603", "feat-604",
+        "feat-605", "feat-606", "feat-607", "feat-608", "feat-609",
+        "feat-610", "feat-611", "feat-613", "feat-614", "feat-615",
+        "feat-700", "feat-701", "feat-702", "feat-703", "feat-704", "feat-705",
+        "feat-706", "feat-707", "feat-708", "feat-709", "feat-710", "feat-711",
+        "feat-712", "feat-713"
+      ],
+      "designFocus": "Docker optimization, Kubernetes deployment hardening, CI/CD pipeline improvements, observability (logging, monitoring, alerting), test strategy (unit/integration/E2E), coverage goals, health check enhancements. Address known issues: E2E tests disabled in CI, supervisor-app test gap, post-deployment validation improvements."
+    }
+  ]
+}
