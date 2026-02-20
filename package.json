@@ -1,0 +1,45 @@
+{
+  "name": "is-packer",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "server"
+  ],
+  "scripts": {
+    "dev:packer": "npm run dev --workspace=packer-app",
+    "dev:supervisor": "npm run dev --workspace=supervisor-app",
+    "dev:server": "npm run dev --workspace=server",
+    "build:packer": "npm run build --workspace=packer-app",
+    "build:supervisor": "npm run build --workspace=supervisor-app",
+    "build:shared": "npm run build --workspace=@packing/shared",
+    "build:all": "npm run build --workspaces --if-present",
+    "start": "node server/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:integration": "vitest run --config tests/integration/vitest.config.js",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "migrate": "node server/database/migrate.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@testing-library/jest-dom": "^6.6.0",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.0",
+    "@vitest/coverage-v8": "^2.1.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-react": "^7.37.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "happy-dom": "^15.11.0",
+    "prettier": "^3.4.0",
+    "supertest": "^7.0.0",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

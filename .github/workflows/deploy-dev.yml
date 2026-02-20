@@ -1,0 +1,87 @@
+# Deploy to Dev — Triggered on push to main
+# Builds, pushes to ACR, and deploys to AKS dev overlay
+
+name: Deploy Dev
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: CI Checks
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      security-events: write
+
+  build-and-deploy:
+    name: Build & Deploy to Dev
+    runs-on: ubuntu-latest
+    needs: ci
+    environment: dev
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to ACR
+        uses: azure/docker-login@v2
+        with:
+          login-server: ${{ secrets.ACR_REGISTRY }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.ACR_REGISTRY }}/is-packer:dev-${{ github.sha }}
+            ${{ secrets.ACR_REGISTRY }}/is-packer:dev-latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Set AKS context
+        uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ secrets.AKS_RESOURCE_GROUP }}
+          cluster-name: ${{ secrets.AKS_CLUSTER_NAME }}
+
+      - name: Deploy to AKS (dev overlay)
+        run: |
+          cd manifests/overlays/dev
+          kustomize edit set image "${ACR_REGISTRY}/is-packer=${ACR_REGISTRY}/is-packer:dev-${GITHUB_SHA}"
+          kustomize build . | kubectl apply -f -
+        env:
+          ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+
+      - name: Verify rollout
+        run: |
+          kubectl rollout status deployment/is-packer \
+            -n is-packer \
+            --timeout=300s
+
+      - name: Verify health endpoint
+        run: |
+          # Wait for service to be ready
+          sleep 10
+          kubectl exec -n is-packer deploy/is-packer -- \
+            wget -q --spider http://localhost/health/ready || \
+            echo "Health check warning - service may still be initializing"

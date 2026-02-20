@@ -1,0 +1,151 @@
+# Deploy to Production — Triggered on semver tags
+# Rolling deploy with automated rollback on health check failure
+
+name: Deploy Production
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI Checks
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      security-events: write
+
+  build-and-tag:
+    name: Build & Tag Production Image
+    runs-on: ubuntu-latest
+    needs: ci
+    outputs:
+      version: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Extract version tag
+        id: version
+        run: echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to ACR
+        uses: azure/docker-login@v2
+        with:
+          login-server: ${{ secrets.ACR_REGISTRY }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.ACR_REGISTRY }}/is-packer:${{ steps.version.outputs.tag }}
+            ${{ secrets.ACR_REGISTRY }}/is-packer:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-prod:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: build-and-tag
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Set AKS context
+        uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ secrets.AKS_RESOURCE_GROUP }}
+          cluster-name: ${{ secrets.AKS_CLUSTER_NAME }}
+
+      - name: Record pre-deployment revision
+        id: pre_deploy
+        run: |
+          REVISION=$(kubectl rollout history deployment/is-packer -n is-packer --no-headers | tail -1 | awk '{print $1}')
+          echo "revision=${REVISION}" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to AKS (prod overlay)
+        run: |
+          cd manifests/overlays/prod
+          kustomize edit set image "${ACR_REGISTRY}/is-packer=${ACR_REGISTRY}/is-packer:${{ needs.build-and-tag.outputs.version }}"
+          kustomize build . | kubectl apply -f -
+        env:
+          ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+
+      - name: Monitor rollout status
+        id: rollout
+        run: |
+          kubectl rollout status deployment/is-packer \
+            -n is-packer \
+            --timeout=300s
+        continue-on-error: true
+
+      - name: Health check verification
+        id: health
+        if: steps.rollout.outcome == 'success'
+        run: |
+          MAX_RETRIES=10
+          RETRY_INTERVAL=30
+          for i in $(seq 1 $MAX_RETRIES); do
+            echo "Health check attempt $i/$MAX_RETRIES..."
+            STATUS=$(kubectl exec -n is-packer deploy/is-packer -- \
+              wget -q -O - http://localhost/health/ready 2>/dev/null | \
+              grep -o '"status":"[^"]*"' | head -1) || true
+            if echo "$STATUS" | grep -q '"status":"ok"'; then
+              echo "Health check passed!"
+              exit 0
+            fi
+            if [ "$i" -lt "$MAX_RETRIES" ]; then
+              echo "Health check not ready, retrying in ${RETRY_INTERVAL}s..."
+              sleep $RETRY_INTERVAL
+            fi
+          done
+          echo "Health check failed after $MAX_RETRIES attempts"
+          exit 1
+        continue-on-error: true
+
+      - name: Automated rollback on failure
+        if: steps.rollout.outcome == 'failure' || steps.health.outcome == 'failure'
+        run: |
+          echo "::error::Deployment failed — initiating rollback"
+          kubectl rollout undo deployment/is-packer -n is-packer
+          kubectl rollout status deployment/is-packer \
+            -n is-packer \
+            --timeout=300s
+          echo "::error::Rollback completed. Previous deployment restored."
+          exit 1
+
+      - name: Deployment success confirmation
+        if: steps.rollout.outcome == 'success' && steps.health.outcome == 'success'
+        run: |
+          echo "Production deployment of ${{ needs.build-and-tag.outputs.version }} completed successfully."
+          echo "Image: ${{ secrets.ACR_REGISTRY }}/is-packer:${{ needs.build-and-tag.outputs.version }}"
+          kubectl get deployment is-packer -n is-packer -o wide

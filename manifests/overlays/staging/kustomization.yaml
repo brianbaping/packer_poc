@@ -1,0 +1,65 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: is-packer
+
+resources:
+  - ../../base
+
+commonLabels:
+  app.kubernetes.io/instance: is-packer-staging
+  environment: staging
+
+patches:
+  # Set replica count and resource limits for staging
+  - target:
+      kind: Deployment
+      name: is-packer
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: is-packer
+      spec:
+        replicas: 2
+        template:
+          spec:
+            containers:
+              - name: is-packer
+                resources:
+                  requests:
+                    cpu: 200m
+                    memory: 512Mi
+                  limits:
+                    cpu: 500m
+                    memory: 1Gi
+
+  # PDB: minimum 1 pod available during disruptions
+  - target:
+      kind: PodDisruptionBudget
+      name: is-packer-pdb
+    patch: |-
+      apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata:
+        name: is-packer-pdb
+      spec:
+        minAvailable: 1
+
+  # Override configmap for staging environment
+  - target:
+      kind: ConfigMap
+      name: is-packer-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: is-packer-config
+      data:
+        LOG_LEVEL: "info"
+        NODE_ENV: "staging"
+
+images:
+  - name: is-packer
+    newName: ${ACR_REGISTRY}/is-packer
+    newTag: staging-latest

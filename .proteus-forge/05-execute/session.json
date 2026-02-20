@@ -1,0 +1,13 @@
+{
+  "forgeVersion": "1.0.0",
+  "stage": "execute",
+  "sessionId": "execute-20260220-001",
+  "startedAt": "2026-02-20T14:30:00Z",
+  "completedAt": "2026-02-20T15:45:00Z",
+  "status": "completed",
+  "progress": {
+    "totalTasks": 37,
+    "completed": 37,
+    "failed": 0
+  }
+}
