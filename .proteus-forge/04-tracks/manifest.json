@@ -1,0 +1,85 @@
+{
+  "forgeVersion": "1.0.0",
+  "stage": "split",
+  "generatedAt": "2026-02-20T21:00:00Z",
+  "tracks": [
+    {
+      "id": "track-shared",
+      "discipline": "shared",
+      "taskCount": 1,
+      "file": "04-tracks/shared.json",
+      "dependsOnTracks": [],
+      "requiredByTracks": [
+        "track-backend",
+        "track-data",
+        "track-frontend",
+        "track-devops",
+        "track-qa"
+      ]
+    },
+    {
+      "id": "track-data",
+      "discipline": "data",
+      "taskCount": 8,
+      "file": "04-tracks/data.json",
+      "dependsOnTracks": [
+        "track-shared",
+        "track-backend"
+      ],
+      "requiredByTracks": [
+        "track-backend",
+        "track-qa"
+      ]
+    },
+    {
+      "id": "track-backend",
+      "discipline": "backend",
+      "taskCount": 19,
+      "file": "04-tracks/backend.json",
+      "dependsOnTracks": [
+        "track-shared",
+        "track-data"
+      ],
+      "requiredByTracks": [
+        "track-frontend",
+        "track-qa"
+      ]
+    },
+    {
+      "id": "track-frontend",
+      "discipline": "frontend",
+      "taskCount": 3,
+      "file": "04-tracks/frontend.json",
+      "dependsOnTracks": [
+        "track-shared"
+      ],
+      "requiredByTracks": [
+        "track-qa"
+      ]
+    },
+    {
+      "id": "track-devops",
+      "discipline": "devops",
+      "taskCount": 4,
+      "file": "04-tracks/devops.json",
+      "dependsOnTracks": [
+        "track-shared"
+      ],
+      "requiredByTracks": [
+        "track-qa"
+      ]
+    },
+    {
+      "id": "track-qa",
+      "discipline": "qa",
+      "taskCount": 2,
+      "file": "04-tracks/qa.json",
+      "dependsOnTracks": [
+        "track-backend",
+        "track-frontend",
+        "track-devops"
+      ],
+      "requiredByTracks": []
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "trackId": "track-backend",
+  "discipline": "backend",
+  "tasks": [
+    "task-003",
+    "task-011",
+    "task-012",
+    "task-013",
+    "task-014",
+    "task-015",
+    "task-016",
+    "task-017",
+    "task-018",
+    "task-019",
+    "task-020",
+    "task-021",
+    "task-022",
+    "task-023",
+    "task-024",
+    "task-025",
+    "task-026",
+    "task-027",
+    "task-028"
+  ],
+  "context": {
+    "targetStack": "Node.js 22 LTS, Express.js 4.x, Socket.IO, pino, Zod, bcrypt, jsonwebtoken, helmet, express-rate-limit, rate-limit-redis, prom-client, @opentelemetry/auto-instrumentations-node, socket.io-redis",
+    "services": [
+      "svc-app-configuration",
+      "svc-fcm-token",
+      "svc-azure-ad-token",
+      "svc-notification",
+      "svc-time-tracking",
+      "svc-session",
+      "svc-authentication",
+      "svc-authorization",
+      "svc-audit-logging",
+      "svc-station-state",
+      "svc-middleware-pipeline",
+      "svc-websocket-auth",
+      "svc-health-check",
+      "svc-user-management",
+      "svc-reports",
+      "svc-logging",
+      "svc-error-reporting",
+      "svc-mes-proxy",
+      "svc-socket-handlers",
+      "svc-observability",
+      "svc-server-bootstrap",
+      "svc-security-headers",
+      "svc-cors",
+      "svc-rate-limiting",
+      "svc-input-validation"
+    ],
+    "sharedPatterns": "Configuration is always loaded from ConfigurationService (server/config/app-config.js) via get(key, defaultValue) — never read process.env directly in service or route files. All services use constructor-based dependency injection; never import singletons directly. Structured logging via pino (server/observability/logger.js) — use child loggers with relevant bindings. Express routes return structured JSON errors: { error: string, message?: string, details?: any }. All route handlers are protected by authenticate() middleware then authorize(...roles) as needed — health and error-report routes are the only exceptions. Zod schemas validate all request bodies; use validateBody(schema) middleware factory from validation.middleware.js. bcrypt operations are async (bcrypt.compare not bcrypt.compareSync) to avoid blocking the event loop. JWT access tokens: 15min TTL, HS256, claims include sub/username/roles/workstationId. Refresh tokens: 8hr, stored as bcrypt hash in refresh_tokens table. Redis denylist for revoked JTI values. Socket.IO uses websocket-auth.middleware.js on the connection handshake. Zod validates all Socket.IO event payloads. All fire-and-forget operations (audit logging, dead-letter writes) catch and log errors internally — never propagate. Server bootstrap (task-028) is the final integration task; it depends on every other backend task.",
+    "fileOwnershipMap": {
+      "task-003": [
+        "server/config/"
+      ],
+      "task-011": [
+        "server/services/fcm-token.service.js",
+        "server/services/__tests__/fcm-token.service.test.js"
+      ],
+      "task-012": [
+        "server/services/azure-ad-token.service.js",
+        "server/services/__tests__/azure-ad-token.service.test.js"
+      ],
+      "task-013": [
+        "server/services/notification.service.js",
+        "server/services/__tests__/notification.service.test.js"
+      ],
+      "task-014": [
+        "server/services/time-tracking.service.js",
+        "server/services/__tests__/time-tracking.service.test.js",
+        "server/services/session.service.js",
+        "server/services/__tests__/session.service.test.js"
+      ],
+      "task-015": [
+        "server/services/auth.service.js",
+        "server/services/__tests__/auth.service.test.js",
+        "server/middleware/auth.middleware.js",
+        "server/middleware/__tests__/auth.middleware.test.js"
+      ],
+      "task-016": [
+        "server/services/security-audit.service.js",
+        "server/services/__tests__/security-audit.service.test.js"
+      ],
+      "task-017": [
+        "server/services/station-state.service.js",
+        "server/services/__tests__/station-state.service.test.js"
+      ],
+      "task-018": [
+        "server/middleware/cors.middleware.js",
+        "server/middleware/request-logger.middleware.js",
+        "server/middleware/validation.middleware.js",
+        "server/middleware/error-handler.middleware.js",
+        "server/middleware/rate-limit.middleware.js",
+        "server/middleware/security-headers.middleware.js",
+        "server/middleware/__tests__/"
+      ],
+      "task-019": [
+        "server/middleware/websocket-auth.middleware.js",
+        "server/middleware/__tests__/websocket-auth.middleware.test.js"
+      ],
+      "task-020": [
+        "server/routes/health.routes.js",
+        "server/services/health.service.js",
+        "server/routes/__tests__/health.routes.test.js"
+      ],
+      "task-021": [
+        "server/routes/users.routes.js",
+        "server/routes/__tests__/users.routes.test.js"
+      ],
+      "task-022": [
+        "server/routes/auth.routes.js",
+        "server/routes/__tests__/auth.routes.test.js"
+      ],
+      "task-023": [
+        "server/routes/reports.routes.js",
+        "server/routes/__tests__/reports.routes.test.js"
+      ],
+      "task-024": [
+        "server/routes/logs.routes.js",
+        "server/routes/__tests__/logs.routes.test.js",
+        "server/routes/error-report.routes.js",
+        "server/routes/__tests__/error-report.routes.test.js"
+      ],
+      "task-025": [
+        "server/routes/audit.routes.js",
+        "server/routes/__tests__/audit.routes.test.js",
+        "server/routes/mes-proxy.routes.js",
+        "server/routes/__tests__/mes-proxy.routes.test.js"
+      ],
+      "task-026": [
+        "server/websocket/socket-handlers.js",
+        "server/websocket/__tests__/socket-handlers.test.js"
+      ],
+      "task-027": [
+        "server/observability/logger.js",
+        "server/observability/metrics.js",
+        "server/observability/tracing.js",
+        "server/observability/__tests__/"
+      ],
+      "task-028": [
+        "server/server.js"
+      ]
+    }
+  }
+}

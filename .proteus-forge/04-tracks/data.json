@@ -1,0 +1,65 @@
+{
+  "trackId": "track-data",
+  "discipline": "data",
+  "tasks": [
+    "task-002",
+    "task-004",
+    "task-005",
+    "task-006",
+    "task-007",
+    "task-008",
+    "task-009",
+    "task-010"
+  ],
+  "context": {
+    "targetStack": "Node.js 22 LTS, PostgreSQL 16 (node-pg / pg), Redis (ioredis), node-pg-migrate",
+    "services": [
+      "svc-migration-runner",
+      "svc-database",
+      "svc-user-repository",
+      "svc-session-repository",
+      "svc-activity-repository",
+      "svc-snapshot-repository",
+      "svc-user-settings-repository",
+      "svc-retention-manager",
+      "svc-schema-config"
+    ],
+    "sharedPatterns": "All database tables live in the packer PostgreSQL schema. UUID primary keys use gen_random_uuid(). All timestamp columns use TIMESTAMPTZ. Table names are accessed exclusively via the TABLE_NAMES frozen constant exported from server/database/schema-registry.js (never hardcoded strings). All repository classes accept DatabaseService (and optionally RedisService) as constructor arguments — dependency injection, never import services directly. Redis cache-aside pattern: read from cache first, miss → DB query → cache result with TTL. Return plain JS objects from all repository methods (not class instances). Use $1..$n placeholders for all parameterized queries. Unit tests mock pg.Pool, ioredis, and node-pg-migrate. All tasks in this track depend on task-001 (scaffold) via task-002 (migrations) or task-003 (config) being complete first.",
+    "fileOwnershipMap": {
+      "task-002": [
+        "migrations/"
+      ],
+      "task-004": [
+        "server/database/db.js",
+        "server/database/schema-registry.js",
+        "server/database/__tests__/"
+      ],
+      "task-005": [
+        "server/database/migrate.js",
+        "server/database/redis.js"
+      ],
+      "task-006": [
+        "server/repositories/user.repository.js",
+        "server/repositories/__tests__/user.repository.test.js"
+      ],
+      "task-007": [
+        "server/repositories/session.repository.js",
+        "server/repositories/__tests__/session.repository.test.js"
+      ],
+      "task-008": [
+        "server/repositories/activity.repository.js",
+        "server/repositories/__tests__/activity.repository.test.js",
+        "server/repositories/snapshot.repository.js",
+        "server/repositories/__tests__/snapshot.repository.test.js"
+      ],
+      "task-009": [
+        "server/repositories/user-settings.repository.js",
+        "server/repositories/__tests__/user-settings.repository.test.js"
+      ],
+      "task-010": [
+        "server/services/retention.service.js",
+        "server/services/__tests__/retention.service.test.js"
+      ]
+    }
+  }
+}

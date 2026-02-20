@@ -1,0 +1,46 @@
+{
+  "trackId": "track-devops",
+  "discipline": "devops",
+  "tasks": [
+    "task-032",
+    "task-033",
+    "task-034",
+    "task-035"
+  ],
+  "context": {
+    "targetStack": "Docker (node:22-alpine, multi-stage), nginx, supervisord, Kubernetes (AKS), Kustomize, GitHub Actions, Azure Container Registry (ACR), Azure OIDC federated credentials, vitest (config only)",
+    "services": [
+      "svc-docker-build",
+      "svc-nginx",
+      "svc-k8s-base",
+      "svc-k8s-health",
+      "svc-k8s-overlays",
+      "svc-cicd",
+      "svc-env-config",
+      "svc-redis",
+      "svc-observability"
+    ],
+    "sharedPatterns": "Dockerfile uses three distinct stages (deps → builder → production); use --mount=type=cache for npm to speed builds. Final image runs as non-root USER packer. nginx.conf is externalized at project root — never inline in the Dockerfile. supervisord runs both nginx and the Node.js server. nginx proxies /api/, /auth/, /health/, /report-issue, /metrics to localhost:3002; /socket.io/ uses WebSocket upgrade with proxy_read_timeout 86400s. Kustomize base never specifies replica counts or resource limits — those are patch-only in overlays. Security hardening: readOnlyRootFilesystem (tmpfs for nginx/node temp dirs), runAsNonRoot, NetworkPolicy restricting ingress to nginx-ingress namespace. HPA is prod-only (overlays/prod/hpa.yaml). CI/CD uses OIDC federated credentials (azure/login with client-id/tenant-id/subscription-id) — no long-lived AZURE_CLIENT_SECRET. deploy-staging requires environment approval gate. deploy-prod includes automated rollback on health check failure. vitest.config.js (task-035) configures workspace-wide test coverage at 70% line threshold.",
+    "fileOwnershipMap": {
+      "task-032": [
+        "Dockerfile",
+        "nginx.conf",
+        "supervisord.conf"
+      ],
+      "task-033": [
+        "manifests/"
+      ],
+      "task-034": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/deploy-dev.yml",
+        ".github/workflows/deploy-staging.yml",
+        ".github/workflows/deploy-prod.yml"
+      ],
+      "task-035": [
+        ".env.example",
+        ".env.test",
+        "vitest.config.js"
+      ]
+    }
+  }
+}

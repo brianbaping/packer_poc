@@ -1,0 +1,37 @@
+{
+  "trackId": "track-shared",
+  "discipline": "shared",
+  "tasks": ["task-001"],
+  "ownedFiles": [
+    "package.json",
+    ".nvmrc",
+    ".gitignore",
+    ".eslintrc.json",
+    ".prettierrc.json",
+    "server/",
+    "packages/",
+    "manifests/",
+    "migrations/",
+    ".github/"
+  ],
+  "managedBy": "lead",
+  "context": {
+    "targetStack": "Node.js 22 LTS, npm workspaces monorepo, JavaScript ES2022+",
+    "services": ["svc-server-bootstrap"],
+    "sharedPatterns": "Creates the foundational monorepo scaffold for all other tracks. Uses npm workspaces with packages: packages/shared, packages/packer-app, packages/supervisor-app, and server/. Root tsconfig.json, ESLint, Prettier, and .nvmrc (22.x) define cross-cutting conventions. All top-level directory structure (server/, packages/*, manifests/, migrations/, .github/) is established here and must not be re-created by other tracks.",
+    "fileOwnershipMap": {
+      "task-001": [
+        "package.json",
+        ".nvmrc",
+        ".gitignore",
+        ".eslintrc.json",
+        ".prettierrc.json",
+        "server/",
+        "packages/",
+        "manifests/",
+        "migrations/",
+        ".github/"
+      ]
+    }
+  }
+}

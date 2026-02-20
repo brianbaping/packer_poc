@@ -1,0 +1,29 @@
+{
+  "trackId": "track-frontend",
+  "discipline": "frontend",
+  "tasks": [
+    "task-029",
+    "task-030",
+    "task-031"
+  ],
+  "context": {
+    "targetStack": "React 18, Vite 5, socket.io-client, vitest, React Testing Library, Recharts (@packing/supervisor-app only), npm workspaces",
+    "services": [
+      "svc-shared-lib",
+      "svc-packer-app",
+      "svc-supervisor-app"
+    ],
+    "sharedPatterns": "All frontend code lives in packages/. The shared library (@packing/shared, task-029) must be built first — packer-app and supervisor-app both depend on it as a workspace reference. Event name constants come exclusively from @packing/shared/src/websocket/events.js — never hardcode event strings. API calls go through loggedFetch() from @packing/shared/src/api/client.js (injects Authorization header, handles 401 auto-refresh, retries on 5xx). Auth state lives in AuthContext; do not store tokens in localStorage. WebSocket connection is created once per app via WebSocketContext. Error boundaries (ErrorBoundary from @packing/shared) wrap the app root. Lazy-load all modal components with React.lazy. Use useReducer for complex local state (box management). React.memo on list-item components (StationCard) to prevent unnecessary re-renders. All formatters come from @packing/shared/src/utils/formatters.js. Unit tests use vitest + React Testing Library. npm run build must complete without errors in each package before qa tasks can begin.",
+    "fileOwnershipMap": {
+      "task-029": [
+        "packages/shared/"
+      ],
+      "task-030": [
+        "packages/packer-app/"
+      ],
+      "task-031": [
+        "packages/supervisor-app/"
+      ]
+    }
+  }
+}

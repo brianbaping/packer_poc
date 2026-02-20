@@ -17,7 +17,16 @@
       "inputTokens": 0,
       "outputTokens": 0,
       "estimatedCost": 0
+    },
+    "plan": {
+      "timestamp": "2026-02-20T21:22:48.396Z",
+      "teammates": 0,
+      "tier": "claude-sonnet-4-6",
+      "duration": "8m 53s",
+      "inputTokens": 6893,
+      "outputTokens": 32959,
+      "estimatedCost": 1.1349770999999997
     }
   },
-  "totalCost": 0
+  "totalCost": 1.1349770999999997
 }
