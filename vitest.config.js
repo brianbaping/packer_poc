@@ -2,58 +2,6 @@ const { defineConfig } = require('vitest/config');
 
 module.exports = defineConfig({
   test: {
-    // Workspace-wide test configuration
-    workspace: [
-      {
-        extends: true,
-        test: {
-          name: 'server',
-          root: './server',
-          include: ['**/__tests__/**/*.test.{js,mjs}', '**/*.test.{js,mjs}'],
-          environment: 'node',
-          env: {
-            NODE_ENV: 'test',
-          },
-        },
-      },
-      {
-        extends: true,
-        test: {
-          name: 'shared',
-          root: './packages/shared',
-          include: ['**/__tests__/**/*.test.{js,jsx}', '**/*.test.{js,jsx}'],
-          environment: 'happy-dom',
-          env: {
-            NODE_ENV: 'test',
-          },
-        },
-      },
-      {
-        extends: true,
-        test: {
-          name: 'packer-app',
-          root: './packages/packer-app',
-          include: ['**/__tests__/**/*.test.{js,jsx}', '**/*.test.{js,jsx}'],
-          environment: 'happy-dom',
-          env: {
-            NODE_ENV: 'test',
-          },
-        },
-      },
-      {
-        extends: true,
-        test: {
-          name: 'supervisor-app',
-          root: './packages/supervisor-app',
-          include: ['**/__tests__/**/*.test.{js,jsx}', '**/*.test.{js,jsx}'],
-          environment: 'happy-dom',
-          env: {
-            NODE_ENV: 'test',
-          },
-        },
-      },
-    ],
-
     // Global settings
     globals: true,
     restoreMocks: true,

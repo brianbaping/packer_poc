@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach, afterEach } = require('vitest');
-
 vi.mock('../../observability/logger', () => ({
   createChildLogger: () => ({
     info: vi.fn(),
@@ -11,7 +7,12 @@ vi.mock('../../observability/logger', () => ({
 }));
 
 describe('NotificationService', () => {
-  let NotificationService, notifyItemScanned, notifyBoxClosed, notifyStatusChange, notifySessionEvent, notifyErrorReport;
+  let NotificationService,
+    notifyItemScanned,
+    notifyBoxClosed,
+    notifyStatusChange,
+    notifySessionEvent,
+    notifyErrorReport;
   let mockFcmTokenService;
   let mockActivityRepo;
   let service;

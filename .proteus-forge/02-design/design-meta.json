@@ -112,9 +112,7 @@
       "name": "Error Reporting Service",
       "description": "Frontend error reporting endpoint that persists error reports to database and sends FCM notifications.",
       "implementsFeatures": ["feat-012"],
-      "exposedInterfaces": [
-        { "type": "REST", "path": "/report-issue", "methods": ["POST"] }
-      ],
+      "exposedInterfaces": [{ "type": "REST", "path": "/report-issue", "methods": ["POST"] }],
       "ownedEntities": ["ErrorReports"],
       "discipline": "backend"
     },
@@ -135,7 +133,11 @@
       "description": "Proxy endpoint forwarding authenticated requests to external MES API with Bearer token injection, subscription key, timeout handling, retry logic, and circuit breaker.",
       "implementsFeatures": ["feat-014"],
       "exposedInterfaces": [
-        { "type": "REST", "path": "/api/services/*", "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"] }
+        {
+          "type": "REST",
+          "path": "/api/services/*",
+          "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+        }
       ],
       "ownedEntities": [],
       "discipline": "backend"
@@ -144,9 +146,32 @@
       "id": "svc-socket-handlers",
       "name": "Socket.IO Event Handler Service",
       "description": "Real-time WebSocket event handler managing station registration, status updates, help requests, maintenance, out-of-work, supervisor messaging, and disconnect/session cleanup. All events validated with Zod.",
-      "implementsFeatures": ["feat-210", "feat-220", "feat-230", "feat-240", "feat-250", "feat-260", "feat-270", "feat-280"],
+      "implementsFeatures": [
+        "feat-210",
+        "feat-220",
+        "feat-230",
+        "feat-240",
+        "feat-250",
+        "feat-260",
+        "feat-270",
+        "feat-280"
+      ],
       "exposedInterfaces": [
-        { "type": "WebSocket", "path": "/socket.io", "methods": ["register-station", "station-status", "request-help", "clear-help", "maintenance", "out-of-work", "supervisor-message", "acknowledge-message", "get-all-stations"] }
+        {
+          "type": "WebSocket",
+          "path": "/socket.io",
+          "methods": [
+            "register-station",
+            "station-status",
+            "request-help",
+            "clear-help",
+            "maintenance",
+            "out-of-work",
+            "supervisor-message",
+            "acknowledge-message",
+            "get-all-stations"
+          ]
+        }
       ],
       "ownedEntities": [],
       "discipline": "backend"
@@ -219,9 +244,7 @@
       "name": "Security Audit Service",
       "description": "Records security-relevant events to SecurityAuditLog table with configurable 90-day retention.",
       "implementsFeatures": ["feat-300", "feat-003"],
-      "exposedInterfaces": [
-        { "type": "REST", "path": "/api/audit-logs", "methods": ["GET"] }
-      ],
+      "exposedInterfaces": [{ "type": "REST", "path": "/api/audit-logs", "methods": ["GET"] }],
       "ownedEntities": ["SecurityAuditLog"],
       "discipline": "backend"
     },
@@ -257,9 +280,7 @@
       "name": "WebSocket Authentication Middleware",
       "description": "Socket.IO middleware verifying JWT tokens on connection handshake with event-level authorization checks.",
       "implementsFeatures": ["feat-300"],
-      "exposedInterfaces": [
-        { "type": "WebSocket", "path": "/socket.io", "methods": [] }
-      ],
+      "exposedInterfaces": [{ "type": "WebSocket", "path": "/socket.io", "methods": [] }],
       "ownedEntities": [],
       "discipline": "backend"
     },
@@ -267,7 +288,15 @@
       "id": "svc-packer-app",
       "name": "Packer Station Application",
       "description": "React SPA for warehouse packer workstations providing barcode scanning, picklist management, box management, help requests, and activity logging.",
-      "implementsFeatures": ["feat-500", "feat-510", "feat-520", "feat-530", "feat-540", "feat-550", "feat-560"],
+      "implementsFeatures": [
+        "feat-500",
+        "feat-510",
+        "feat-520",
+        "feat-530",
+        "feat-540",
+        "feat-550",
+        "feat-560"
+      ],
       "exposedInterfaces": [],
       "ownedEntities": [],
       "discipline": "frontend"
@@ -285,7 +314,16 @@
       "id": "svc-shared-lib",
       "name": "Shared Frontend Library",
       "description": "Internal @packing/shared package providing API client, auth token management, WebSocket client and event constants, React hooks and contexts, error boundary, error reporter, and shared utilities.",
-      "implementsFeatures": ["feat-700", "feat-710", "feat-720", "feat-730", "feat-740", "feat-750", "feat-760", "feat-770"],
+      "implementsFeatures": [
+        "feat-700",
+        "feat-710",
+        "feat-720",
+        "feat-730",
+        "feat-740",
+        "feat-750",
+        "feat-760",
+        "feat-770"
+      ],
       "exposedInterfaces": [],
       "ownedEntities": [],
       "discipline": "frontend"
@@ -305,7 +343,15 @@
       "description": "Static table name constants under packer PostgreSQL schema. Single canonical snake_case naming convention.",
       "implementsFeatures": ["feat-101", "feat-102"],
       "exposedInterfaces": [],
-      "ownedEntities": ["users", "work_sessions", "activity_snapshots", "status_logs", "api_logs", "activity_logs", "user_settings"],
+      "ownedEntities": [
+        "users",
+        "work_sessions",
+        "activity_snapshots",
+        "status_logs",
+        "api_logs",
+        "activity_logs",
+        "user_settings"
+      ],
       "discipline": "data"
     },
     {
@@ -464,9 +510,7 @@
       "name": "Observability Stack",
       "description": "Structured JSON logging via pino, Prometheus metrics endpoint, OpenTelemetry tracing, alerting rules.",
       "implementsFeatures": ["feat-830", "feat-860"],
-      "exposedInterfaces": [
-        { "type": "REST", "path": "/metrics", "methods": ["GET"] }
-      ],
+      "exposedInterfaces": [{ "type": "REST", "path": "/metrics", "methods": ["GET"] }],
       "ownedEntities": [],
       "discipline": "devops"
     }

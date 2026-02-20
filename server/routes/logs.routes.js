@@ -64,14 +64,19 @@ function createLogsRoutes({ activityRepo, authenticate }) {
   });
 
   // GET /api/logs/api - supervisor/admin only
-  router.get('/api', authorize('supervisor', 'admin'), validateQuery(logQuerySchema), async (req, res, next) => {
-    try {
-      const result = await activityRepo.getApiLogs(req.query);
-      res.json(result);
-    } catch (err) {
-      next(err);
+  router.get(
+    '/api',
+    authorize('supervisor', 'admin'),
+    validateQuery(logQuerySchema),
+    async (req, res, next) => {
+      try {
+        const result = await activityRepo.getApiLogs(req.query);
+        res.json(result);
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   // POST /api/logs/activity
   router.post('/activity', validateBody(activityLogSchema), async (req, res, next) => {
@@ -84,14 +89,19 @@ function createLogsRoutes({ activityRepo, authenticate }) {
   });
 
   // GET /api/logs/activity - supervisor/admin only
-  router.get('/activity', authorize('supervisor', 'admin'), validateQuery(logQuerySchema), async (req, res, next) => {
-    try {
-      const result = await activityRepo.getActivityLogs(req.query);
-      res.json(result);
-    } catch (err) {
-      next(err);
+  router.get(
+    '/activity',
+    authorize('supervisor', 'admin'),
+    validateQuery(logQuerySchema),
+    async (req, res, next) => {
+      try {
+        const result = await activityRepo.getActivityLogs(req.query);
+        res.json(result);
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   return router;
 }

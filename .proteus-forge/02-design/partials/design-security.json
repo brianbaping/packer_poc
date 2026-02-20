@@ -79,9 +79,7 @@
       "name": "Security Audit Service",
       "description": "Records security-relevant events (login success/failure, authorization denials, rate limiting hits, user management operations, WebSocket auth events) to a dedicated SecurityAuditLog table with configurable retention (default 90 days).",
       "implementsFeatures": ["feat-300", "feat-003"],
-      "exposedInterfaces": [
-        { "type": "REST", "path": "/api/audit-logs", "methods": ["GET"] }
-      ],
+      "exposedInterfaces": [{ "type": "REST", "path": "/api/audit-logs", "methods": ["GET"] }],
       "ownedEntities": ["SecurityAuditLog"],
       "discipline": "backend"
     },
@@ -117,9 +115,7 @@
       "name": "WebSocket Authentication Middleware",
       "description": "Socket.IO middleware that verifies JWT tokens on connection handshake. Rejects unauthenticated connections. Provides socket.user context for event-level authorization (e.g., supervisor-only events). Handles token expiry by requiring client reconnection with refreshed token.",
       "implementsFeatures": ["feat-300"],
-      "exposedInterfaces": [
-        { "type": "WebSocket", "path": "/socket.io", "methods": [] }
-      ],
+      "exposedInterfaces": [{ "type": "WebSocket", "path": "/socket.io", "methods": [] }],
       "ownedEntities": [],
       "discipline": "backend"
     }

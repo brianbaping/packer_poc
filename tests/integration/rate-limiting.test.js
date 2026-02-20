@@ -23,7 +23,9 @@ describe('Integration: Rate Limiting', () => {
   }, 30000);
 
   afterAll(async () => {
-    if (testApp) await testApp.close();
+    if (testApp) {
+      await testApp.close();
+    }
   });
 
   it('should return 429 on the 6th rapid login attempt', async () => {
@@ -38,9 +40,7 @@ describe('Integration: Rate Limiting', () => {
 
     // Fire 6 requests sequentially to ensure ordering
     for (let i = 0; i < 6; i++) {
-      const res = await request
-        .post('/auth/login')
-        .send(loginPayload);
+      const res = await request.post('/auth/login').send(loginPayload);
       results.push(res);
     }
 
@@ -58,9 +58,7 @@ describe('Integration: Rate Limiting', () => {
     expect(results[5].body.error).toMatch(/Too Many Requests/i);
 
     // Should have a retryAfter or retry-after header
-    const retryAfter =
-      results[5].headers['retry-after'] ||
-      results[5].body.retryAfter;
+    const retryAfter = results[5].headers['retry-after'] || results[5].body.retryAfter;
     expect(retryAfter).toBeDefined();
   });
 

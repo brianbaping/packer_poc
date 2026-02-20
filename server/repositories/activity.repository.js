@@ -144,7 +144,9 @@ class ActivityRepository {
     }
 
     if (cursor) {
-      conditions.push(`(logged_at, id) < (SELECT logged_at, id FROM ${TABLE_NAMES.ACTIVITY_LOGS} WHERE id = $${paramIndex++})`);
+      conditions.push(
+        `(logged_at, id) < (SELECT logged_at, id FROM ${TABLE_NAMES.ACTIVITY_LOGS} WHERE id = $${paramIndex++})`
+      );
       params.push(cursor);
     }
 
@@ -200,7 +202,9 @@ class ActivityRepository {
     }
 
     if (cursor) {
-      conditions.push(`(logged_at, id) < (SELECT logged_at, id FROM ${TABLE_NAMES.API_LOGS} WHERE id = $${paramIndex++})`);
+      conditions.push(
+        `(logged_at, id) < (SELECT logged_at, id FROM ${TABLE_NAMES.API_LOGS} WHERE id = $${paramIndex++})`
+      );
       params.push(cursor);
     }
 

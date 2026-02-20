@@ -3,6 +3,7 @@
 ## 1. Docker Build Architecture
 
 ### Current State
+
 The POC uses a two-stage Docker build: Stage 1 builds the frontend React apps via Vite, and Stage 2 assembles a production image with nginx + Node.js managed by supervisord. The nginx configuration is inline via `echo` commands, making it hard to maintain or audit.
 
 ### Production Design
@@ -16,6 +17,7 @@ The POC uses a two-stage Docker build: Stage 1 builds the frontend React apps vi
 3. **Stage 3 -- Production Image** (`production`): Based on `node:22-alpine` (LTS). Installs only nginx and supervisord (no dev dependencies). Copies built frontend assets from Stage 2 and production server dependencies. Uses a proper nginx config file (COPY instead of echo). Runs as a non-root user for security hardening.
 
 **Key Improvements:**
+
 - Pin the Node.js base image to a specific digest for reproducibility: `node:22-alpine@sha256:<digest>`
 - Add a `.dockerignore` file excluding `node_modules/`, `.git/`, `*.md`, `packing-history.db`, test files, and IDE config
 - Use `--mount=type=cache,target=/root/.npm` on `npm ci` for faster rebuilds
@@ -32,6 +34,7 @@ Move from inline `echo` commands to a proper `nginx/default.conf` file that is C
 ## 2. Nginx Configuration Design
 
 ### Current State
+
 The POC nginx config is generated inline in the Dockerfile. It proxies `/socket.io/`, `/api/`, `/auth`, and `/health` to the Node.js backend on port 3002, and serves static frontend assets. It lacks security headers, compression, caching headers, and WebSocket tuning.
 
 ### Production Design
@@ -39,6 +42,7 @@ The POC nginx config is generated inline in the Dockerfile. It proxies `/socket.
 **File: `nginx/default.conf`** (externalized from Dockerfile)
 
 **Security Headers:**
+
 ```
 X-Frame-Options: DENY
 X-Content-Type-Options: nosniff
@@ -49,16 +53,19 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
 **Compression:**
+
 - Enable gzip for text/html, text/css, application/javascript, application/json, image/svg+xml
 - Minimum size: 1024 bytes
 - Compression level: 6
 
 **Static Asset Caching:**
+
 - Hashed assets (JS, CSS from Vite build): `Cache-Control: public, max-age=31536000, immutable`
 - HTML files: `Cache-Control: no-cache` (to ensure fresh deployments are picked up)
 - Fonts and images: `Cache-Control: public, max-age=604800`
 
 **WebSocket Proxy Tuning:**
+
 ```
 location /socket.io/ {
     proxy_pass http://localhost:3002;
@@ -77,15 +84,18 @@ location /socket.io/ {
 ```
 
 **API Proxy:**
+
 - Add `proxy_set_header X-Real-IP`, `X-Forwarded-For`, and `X-Forwarded-Proto`
 - Set appropriate timeouts (30s read, 10s connect)
 - Enable request body size limit: `client_max_body_size 10m;`
 
 **Health Check Passthrough:**
+
 - The `/health` location continues to proxy to the Node.js backend
 - Add an nginx-level stub status endpoint at `/nginx-health` for container-level health checks
 
 **Rate Limiting at Nginx Level:**
+
 - Define `limit_req_zone` for API endpoints: 10 requests/second per IP with burst of 20
 - This complements the application-level rate limiting already present
 
@@ -94,6 +104,7 @@ location /socket.io/ {
 ## 3. Kubernetes Deployment Design
 
 ### Current State
+
 The POC uses Kustomize with a base deployment, service, configmap, namespace, and service account. Overlays for dev (2 replicas) and prod (3 replicas, higher resources) exist. The service uses `LoadBalancer` type with `ClientIP` session affinity (3-hour timeout). Health probes exist but the liveness probe targets `/` (nginx) rather than a dedicated liveness endpoint.
 
 ### Production Design
@@ -101,6 +112,7 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
 **Base Deployment Enhancements:**
 
 - **Liveness Probe**: Change from `GET /` (which just checks nginx) to `GET /health/live` (which checks the Node.js process is responsive). This accurately detects when the application process is hung.
+
   ```yaml
   livenessProbe:
     httpGet:
@@ -113,6 +125,7 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
   ```
 
 - **Readiness Probe**: Change to `GET /health/ready` to verify database connectivity before routing traffic.
+
   ```yaml
   readinessProbe:
     httpGet:
@@ -125,6 +138,7 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
   ```
 
 - **Startup Probe** (new): Allows slow startup without affecting liveness.
+
   ```yaml
   startupProbe:
     httpGet:
@@ -132,21 +146,23 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
       port: 3001
     initialDelaySeconds: 5
     periodSeconds: 5
-    failureThreshold: 30   # 150s max startup
+    failureThreshold: 30 # 150s max startup
   ```
 
 - **Security Context:**
+
   ```yaml
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
-    readOnlyRootFilesystem: false  # nginx needs writable temp dirs
+    readOnlyRootFilesystem: false # nginx needs writable temp dirs
     allowPrivilegeEscalation: false
     capabilities:
-      drop: ["ALL"]
+      drop: ['ALL']
   ```
 
 - **Deployment Strategy:**
+
   ```yaml
   strategy:
     type: RollingUpdate
@@ -154,6 +170,7 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
       maxUnavailable: 0
       maxSurge: 1
   ```
+
   Zero-downtime deployments: never remove a pod before a new one is ready.
 
 - **Topology Spread Constraints** (prod overlay):
@@ -170,6 +187,7 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
 **New Manifests to Add:**
 
 1. **PodDisruptionBudget (PDB):**
+
    ```yaml
    apiVersion: policy/v1
    kind: PodDisruptionBudget
@@ -183,6 +201,7 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
    ```
 
 2. **HorizontalPodAutoscaler (HPA)** (prod overlay only):
+
    ```yaml
    apiVersion: autoscaling/v2
    kind: HorizontalPodAutoscaler
@@ -222,17 +241,17 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
          app: packing-app
      policyTypes: [Ingress, Egress]
      ingress:
-       - from: []         # Allow from load balancer / ingress controller
+       - from: [] # Allow from load balancer / ingress controller
          ports:
            - port: 3001
      egress:
-       - to: []           # Allow egress to database, Azure services, FCM
+       - to: [] # Allow egress to database, Azure services, FCM
          ports:
-           - port: 443    # HTTPS (Azure, FCM)
-           - port: 1433   # Azure SQL
-           - port: 5432   # PostgreSQL
-           - port: 6379   # Redis
-           - port: 53     # DNS
+           - port: 443 # HTTPS (Azure, FCM)
+           - port: 1433 # Azure SQL
+           - port: 5432 # PostgreSQL
+           - port: 6379 # Redis
+           - port: 53 # DNS
              protocol: UDP
    ```
 
@@ -240,23 +259,24 @@ The POC uses Kustomize with a base deployment, service, configmap, namespace, an
 
 **Staging Overlay** (new): Added between dev and prod for pre-production validation.
 
-| Property | Dev | Staging | Prod |
-|---|---|---|---|
-| Replicas | 1 | 2 | 3 (HPA: 3-8) |
-| CPU request | 100m | 200m | 200m |
-| CPU limit | 500m | 500m | 1000m |
-| Memory request | 256Mi | 512Mi | 512Mi |
-| Memory limit | 1Gi | 1Gi | 2Gi |
-| PDB | No | Yes (min 1) | Yes (min 2) |
-| HPA | No | No | Yes |
-| Network Policy | Permissive | Restrictive | Restrictive |
-| Image tag | `dev-<sha>` | `staging-<sha>` | `<semver>` |
+| Property       | Dev         | Staging         | Prod         |
+| -------------- | ----------- | --------------- | ------------ |
+| Replicas       | 1           | 2               | 3 (HPA: 3-8) |
+| CPU request    | 100m        | 200m            | 200m         |
+| CPU limit      | 500m        | 500m            | 1000m        |
+| Memory request | 256Mi       | 512Mi           | 512Mi        |
+| Memory limit   | 1Gi         | 1Gi             | 2Gi          |
+| PDB            | No          | Yes (min 1)     | Yes (min 2)  |
+| HPA            | No          | No              | Yes          |
+| Network Policy | Permissive  | Restrictive     | Restrictive  |
+| Image tag      | `dev-<sha>` | `staging-<sha>` | `<semver>`   |
 
 ---
 
 ## 4. CI/CD Pipeline Design
 
 ### Current State
+
 A single GitHub Actions workflow builds and deploys to AKS dev. Secrets are created inline via `kubectl create secret`. E2E tests are disabled. No staging environment, no rollback mechanism, and no image scanning.
 
 ### Production Design
@@ -292,12 +312,14 @@ A single GitHub Actions workflow builds and deploys to AKS dev. Secrets are crea
    - Post-deploy notification to team (Slack/Teams webhook)
 
 **Secret Management Improvements:**
+
 - Migrate from inline `kubectl create secret` to **Azure Key Vault + CSI Secret Store Driver**
 - Use `SecretProviderClass` CRD to mount secrets as volumes or sync to Kubernetes Secrets
 - Remove all secret values from GitHub Actions; only keep Key Vault access credentials
 - Use Azure Workload Identity (already partially configured via service account annotations) for zero-secret pod authentication
 
 **Image Registry Migration:**
+
 - Move from Docker Hub to **Azure Container Registry (ACR)** for:
   - Private image hosting
   - ACR integration with AKS (managed identity pull, no image pull secrets needed)
@@ -306,6 +328,7 @@ A single GitHub Actions workflow builds and deploys to AKS dev. Secrets are crea
   - Image retention policies
 
 **Rollback Strategy:**
+
 - Kubernetes rolling update with `maxUnavailable: 0` ensures availability during deployment
 - Keep last 5 ReplicaSets via `spec.revisionHistoryLimit: 5`
 - Automated rollback in CI/CD if post-deploy health checks fail
@@ -317,11 +340,13 @@ A single GitHub Actions workflow builds and deploys to AKS dev. Secrets are crea
 ## 5. Observability Strategy
 
 ### Current State
+
 The POC logs to console via `console.log` with emoji prefixes. No structured logging, no metrics, no distributed tracing. The only monitoring is the health endpoint.
 
 ### Production Design
 
 **Structured JSON Logging:**
+
 - Replace `console.log/warn/error` with a structured logger (e.g., `pino`)
 - Log format:
   ```json
@@ -342,6 +367,7 @@ The POC logs to console via `console.log` with emoji prefixes. No structured log
 
 **Metrics (Prometheus format):**
 Expose a `/metrics` endpoint (via `prom-client` library) with:
+
 - `http_requests_total{method, path, status}` -- counter
 - `http_request_duration_seconds{method, path}` -- histogram
 - `websocket_connections_active` -- gauge
@@ -355,6 +381,7 @@ Expose a `/metrics` endpoint (via `prom-client` library) with:
 
 **Health Endpoint Enhancement:**
 Coordinate with backend design to extend `/health` with:
+
 - Database connection pool stats
 - Redis connection status
 - Uptime
@@ -362,6 +389,7 @@ Coordinate with backend design to extend `/health` with:
 - Active WebSocket connections count
 
 **Alerting Rules (coordinate with ops):**
+
 - Pod restart count > 3 in 10 minutes
 - Error rate > 5% of total requests over 5 minutes
 - WebSocket connection drops > 10% in 5 minutes
@@ -369,6 +397,7 @@ Coordinate with backend design to extend `/health` with:
 - Memory usage > 85% of limit for 5 minutes
 
 **Tracing:**
+
 - Add OpenTelemetry SDK (`@opentelemetry/sdk-node`) for distributed tracing
 - Auto-instrument Express, HTTP, and database calls
 - Export traces to Azure Monitor Application Insights or Jaeger
@@ -379,11 +408,13 @@ Coordinate with backend design to extend `/health` with:
 ## 6. Redis Infrastructure Design
 
 ### Current State
+
 Station state is stored in-memory in a JavaScript `Map` within the socket handler. On pod restart or scaling, all station state is lost. This makes multi-replica deployments unreliable since different pods have different views of station state.
 
 ### Production Design
 
 **Redis Deployment:**
+
 - Use **Azure Cache for Redis** (managed service) for production
   - SKU: Standard C1 (1 GB, replicated) for production
   - SKU: Basic C0 (250 MB) for dev/staging
@@ -415,6 +446,7 @@ Station state is stored in-memory in a JavaScript `Map` within the socket handle
    - Shared across all pods (currently each pod caches independently)
 
 **Connection Configuration:**
+
 ```
 REDIS_URL=rediss://<hostname>:6380  # TLS
 REDIS_PASSWORD=<access-key>         # or use managed identity
@@ -423,6 +455,7 @@ REDIS_KEY_PREFIX=packer:
 ```
 
 **Coordination with Backend Design:**
+
 - Backend specialist owns the Redis client initialization and connection pooling
 - Infrastructure provides the Redis instance and connection credentials
 - Socket.IO Redis adapter configuration is shared responsibility
@@ -432,11 +465,13 @@ REDIS_KEY_PREFIX=packer:
 ## 7. Environment and Secrets Management
 
 ### Current State
+
 The POC uses a mix of environment variables, ConfigMaps, and inline Kubernetes secrets created in the CI/CD pipeline. The `.env.example` documents expected variables. Secrets are passed as GitHub Actions secrets and injected via `kubectl create secret`.
 
 ### Production Design
 
 **Environment Tiers:**
+
 - `local` -- Developer machine, uses `.env` file with SQLite
 - `dev` -- AKS dev cluster, uses env vars from ConfigMap + Key Vault
 - `staging` -- AKS staging cluster, same Key Vault with staging-prefixed secrets
@@ -444,36 +479,38 @@ The POC uses a mix of environment variables, ConfigMaps, and inline Kubernetes s
 
 **Secret Categories:**
 
-| Category | Examples | Storage |
-|---|---|---|
-| Database credentials | DB_HOST, DB_PASSWORD | Azure Key Vault |
-| Azure AD OAuth | CLIENT_ID, CLIENT_SECRET | Azure Key Vault |
-| Firebase/FCM | API_KEY, VAPID_KEY, service account JSON | Azure Key Vault |
-| API keys | AZURE_SUBSCRIPTION_KEY | Azure Key Vault |
-| Build-time only | VITE_API_BASE_URL | GitHub vars (not secrets) |
-| Non-sensitive config | PORT, DB_TYPE, AZURE_TENANT | Kubernetes ConfigMap |
+| Category             | Examples                                 | Storage                   |
+| -------------------- | ---------------------------------------- | ------------------------- |
+| Database credentials | DB_HOST, DB_PASSWORD                     | Azure Key Vault           |
+| Azure AD OAuth       | CLIENT_ID, CLIENT_SECRET                 | Azure Key Vault           |
+| Firebase/FCM         | API_KEY, VAPID_KEY, service account JSON | Azure Key Vault           |
+| API keys             | AZURE_SUBSCRIPTION_KEY                   | Azure Key Vault           |
+| Build-time only      | VITE_API_BASE_URL                        | GitHub vars (not secrets) |
+| Non-sensitive config | PORT, DB_TYPE, AZURE_TENANT              | Kubernetes ConfigMap      |
 
 **Key Vault Integration:**
+
 - One Key Vault per environment (dev, staging, prod)
 - Access via Azure Workload Identity (pod-level managed identity)
 - `SecretProviderClass` CRD syncs secrets to Kubernetes Secret objects
 - Secrets auto-rotate: Key Vault triggers secret refresh without pod restart (via rotation provider)
 
 **ConfigMap Structure:**
+
 ```yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: packing-app-config
 data:
-  PORT: "3001"
-  NODE_ENV: "production"
-  DB_TYPE: "azuresql"
-  LOG_LEVEL: "info"
-  AZURE_TENANT: "pingbizna.onmicrosoft.com"
-  REDIS_DB: "0"
-  REDIS_KEY_PREFIX: "packer:"
-  METRICS_ENABLED: "true"
+  PORT: '3001'
+  NODE_ENV: 'production'
+  DB_TYPE: 'azuresql'
+  LOG_LEVEL: 'info'
+  AZURE_TENANT: 'pingbizna.onmicrosoft.com'
+  REDIS_DB: '0'
+  REDIS_KEY_PREFIX: 'packer:'
+  METRICS_ENABLED: 'true'
 ```
 
 ---
@@ -481,6 +518,7 @@ data:
 ## 8. Test Automation Strategy
 
 ### Current State
+
 The POC has Vitest for unit/integration tests across three workspaces (shared, packer-app, server). Coverage is moderate. E2E tests via Playwright are defined but disabled in CI due to missing database initialization. No coverage thresholds are enforced.
 
 ### Production Design
@@ -520,6 +558,7 @@ The POC has Vitest for unit/integration tests across three workspaces (shared, p
    - Target: 50 concurrent stations, < 200ms API p95 latency
 
 **CI Test Pipeline:**
+
 ```
 PR opened / push to main
   -> Lint (ESLint)
@@ -531,6 +570,7 @@ PR opened / push to main
 ```
 
 **Coverage Reporting:**
+
 - Upload to Codecov (already configured in POC)
 - PR comments showing coverage diff
 - Badge in README showing current coverage percentage
@@ -540,33 +580,39 @@ PR opened / push to main
 ## 9. Database Backup and Disaster Recovery
 
 ### Current State
+
 No backup strategy exists. The POC supports SQLite (local), PostgreSQL, and Azure SQL. Production targets Azure SQL.
 
 ### Production Design
 
 **Azure SQL Backup:**
+
 - Azure SQL has automatic backups (full weekly, differential daily, transaction log every 5-12 minutes)
 - Configure geo-redundant backup storage (RA-GRS) for cross-region recovery
 - Retention: 35 days for point-in-time restore (PITR)
 - Long-term retention (LTR): weekly backups kept for 52 weeks, monthly for 12 months
 
 **Recovery Targets:**
+
 - RPO (Recovery Point Objective): 5 minutes (transaction log backup frequency)
 - RTO (Recovery Time Objective): 1 hour (point-in-time restore)
 
 **Disaster Recovery:**
+
 - Active geo-replication to a secondary Azure region
 - Failover group for automatic DNS failover
 - Application connection string points to failover group listener endpoint
 - Test failover quarterly
 
 **Data Retention Policy:**
+
 - Activity logs, API logs, status logs: retain 90 days in primary, archive to cold storage
 - Work sessions and snapshots: retain 1 year
 - User data: retain for account lifetime plus 30 days after deletion
 - Implement automated cleanup job (scheduled via Kubernetes CronJob)
 
 **Coordination with Data Design:**
+
 - Data specialist owns schema, migration scripts, and connection pooling configuration
 - Infrastructure provides the Azure SQL instance, backup policies, and failover groups
 - Connection string and credentials flow through Key Vault
@@ -576,6 +622,7 @@ No backup strategy exists. The POC supports SQLite (local), PostgreSQL, and Azur
 ## 10. Network Architecture
 
 ### Traffic Flow:
+
 ```
 Internet
   |
@@ -597,6 +644,7 @@ Pod: nginx (port 3001) -> Node.js (port 3002)
 ```
 
 **Service Type:**
+
 - Dev/Staging: `LoadBalancer` with internal annotation (existing pattern)
 - Prod: Consider migrating to `ClusterIP` + Ingress Controller (nginx-ingress or Azure Application Gateway Ingress Controller) for:
   - TLS termination at the ingress level
@@ -605,17 +653,20 @@ Pod: nginx (port 3001) -> Node.js (port 3002)
   - Centralized access logging
 
 **Session Affinity:**
+
 - The existing `ClientIP` session affinity with 3-hour timeout is critical for WebSocket connections
 - With Redis adapter for Socket.IO, session affinity becomes less critical but still recommended for performance
 - Keep `sessionAffinityConfig.clientIP.timeoutSeconds: 10800` in production
 
 **TLS:**
+
 - TLS termination at the Azure Load Balancer or Ingress Controller level
 - Internal traffic (within cluster) does not require TLS (handled by network policies)
 - Redis connection uses TLS (port 6380)
 - Azure SQL connection uses TLS (enforced by Azure)
 
 **DNS:**
+
 - Internal DNS via Kubernetes Service names
 - External DNS via Azure DNS zone with A/CNAME records
 - Consider Azure Private DNS for internal service discovery across clusters
@@ -624,15 +675,15 @@ Pod: nginx (port 3001) -> Node.js (port 3002)
 
 ## Cross-Domain Coordination Summary
 
-| Dependency | From | To | What |
-|---|---|---|---|
-| Health endpoints | Infrastructure | Backend | Backend implements `/health/live`, `/health/ready` with Redis status |
-| Structured logging | Infrastructure | Backend | Backend adopts pino logger with agreed JSON format |
-| Redis client | Infrastructure | Backend | Infrastructure provides Redis, Backend implements client and Socket.IO adapter |
-| Database deployment | Infrastructure | Data | Infrastructure provides Azure SQL, Data owns schema and migrations |
-| Connection pooling | Infrastructure | Data | Data configures pool size, Infrastructure provides connection credentials |
-| Build pipeline | Infrastructure | Frontend | Frontend defines Vite build config, Infrastructure orchestrates in Docker |
-| Static asset serving | Infrastructure | Frontend | Infrastructure serves via nginx, Frontend defines asset structure |
-| TLS and secrets | Infrastructure | Security | Security defines certificate requirements, Infrastructure implements |
-| Network policies | Infrastructure | Security | Security defines access rules, Infrastructure implements as NetworkPolicy |
-| Security scanning | Infrastructure | Security | Infrastructure runs Trivy/npm audit, Security reviews findings |
+| Dependency           | From           | To       | What                                                                           |
+| -------------------- | -------------- | -------- | ------------------------------------------------------------------------------ |
+| Health endpoints     | Infrastructure | Backend  | Backend implements `/health/live`, `/health/ready` with Redis status           |
+| Structured logging   | Infrastructure | Backend  | Backend adopts pino logger with agreed JSON format                             |
+| Redis client         | Infrastructure | Backend  | Infrastructure provides Redis, Backend implements client and Socket.IO adapter |
+| Database deployment  | Infrastructure | Data     | Infrastructure provides Azure SQL, Data owns schema and migrations             |
+| Connection pooling   | Infrastructure | Data     | Data configures pool size, Infrastructure provides connection credentials      |
+| Build pipeline       | Infrastructure | Frontend | Frontend defines Vite build config, Infrastructure orchestrates in Docker      |
+| Static asset serving | Infrastructure | Frontend | Infrastructure serves via nginx, Frontend defines asset structure              |
+| TLS and secrets      | Infrastructure | Security | Security defines certificate requirements, Infrastructure implements           |
+| Network policies     | Infrastructure | Security | Security defines access rules, Infrastructure implements as NetworkPolicy      |
+| Security scanning    | Infrastructure | Security | Infrastructure runs Trivy/npm audit, Security reviews findings                 |

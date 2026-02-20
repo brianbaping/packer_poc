@@ -2,11 +2,7 @@
  * Tests for shared validators
  */
 import { describe, it, expect } from 'vitest';
-import {
-  validateBarcode,
-  validateUsername,
-  validateStation,
-} from '../src/utils/validators.js';
+import { validateBarcode, validateUsername, validateStation } from '../src/utils/validators.js';
 
 describe('validateBarcode', () => {
   it('should accept valid barcodes', () => {

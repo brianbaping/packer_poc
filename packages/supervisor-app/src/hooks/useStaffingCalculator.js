@@ -11,9 +11,7 @@ export function useStaffingCalculator({ stations, toast }) {
   const [staffingResults, setStaffingResults] = useState(null);
 
   const saveCurrentAverageRate = useCallback(() => {
-    const activePackers = stations.filter(
-      (s) => s.status === 'active' && s.itemsPerMinute > 0,
-    );
+    const activePackers = stations.filter((s) => s.status === 'active' && s.itemsPerMinute > 0);
 
     if (activePackers.length === 0) {
       toast?.error('No active packers with valid rates found.');

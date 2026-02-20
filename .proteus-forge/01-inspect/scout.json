@@ -38,10 +38,7 @@
       "id": "domain-realtime",
       "name": "Real-time & WebSocket",
       "specialist": "realtime-inspector",
-      "entryFiles": [
-        "server/websocket/socket-handlers.js",
-        "packages/shared/src/websocket/"
-      ],
+      "entryFiles": ["server/websocket/socket-handlers.js", "packages/shared/src/websocket/"],
       "rationale": "Socket.IO implementation for real-time communication between clients and server"
     },
     {
@@ -93,23 +90,14 @@
       "id": "domain-shared-libs",
       "name": "Shared Libraries & Utilities",
       "specialist": "shared-libs-inspector",
-      "entryFiles": [
-        "packages/shared/src/",
-        "packages/shared/contexts/",
-        "packages/shared/hooks/"
-      ],
+      "entryFiles": ["packages/shared/src/", "packages/shared/contexts/", "packages/shared/hooks/"],
       "rationale": "Common utilities, API client, WebSocket client, authentication context shared across frontend apps"
     },
     {
       "id": "domain-devops-infra",
       "name": "DevOps & Infrastructure",
       "specialist": "devops-inspector",
-      "entryFiles": [
-        "Dockerfile",
-        "manifests/",
-        ".github/workflows/",
-        "docker-compose.yml"
-      ],
+      "entryFiles": ["Dockerfile", "manifests/", ".github/workflows/", "docker-compose.yml"],
       "rationale": "Container orchestration, Kubernetes manifests, CI/CD pipelines, deployment configuration"
     }
   ]

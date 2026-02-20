@@ -6,17 +6,16 @@
 import React from 'react';
 import { formatDateTime, formatStatus } from '@packing/shared';
 
-function StationCardInner({
-  station,
-  onHelpClick,
-  onSendMessage,
-  rateTarget,
-}) {
+function StationCardInner({ station, onHelpClick, onSendMessage, rateTarget }) {
   const getItemsPerMinColor = (rate) => {
     const r = parseFloat(rate) || 0;
     const target = parseFloat(rateTarget) || 1.0;
-    if (r < target * 0.9) return '#ffcdd2';
-    if (r >= target * 0.9 && r <= target * 1.1) return '#bbdefb';
+    if (r < target * 0.9) {
+      return '#ffcdd2';
+    }
+    if (r >= target * 0.9 && r <= target * 1.1) {
+      return '#bbdefb';
+    }
     return '#c8e6c9';
   };
 
@@ -35,7 +34,14 @@ function StationCardInner({
       }}
     >
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 8,
+        }}
+      >
         <div>
           <h3 style={{ margin: 0, fontSize: 16 }}>{displayName}</h3>
           {station.stationId && (
@@ -89,15 +95,18 @@ function StationCardInner({
         <div
           style={{
             textAlign: 'center',
-            backgroundColor: isOnline && station.itemsPerMinute != null
-              ? getItemsPerMinColor(station.itemsPerMinute)
-              : 'transparent',
+            backgroundColor:
+              isOnline && station.itemsPerMinute !== null && station.itemsPerMinute !== undefined
+                ? getItemsPerMinColor(station.itemsPerMinute)
+                : 'transparent',
             borderRadius: 8,
             padding: '4px 8px',
           }}
         >
           <div style={{ fontSize: 20, fontWeight: 'bold' }}>
-            {station.itemsPerMinute != null ? Number(station.itemsPerMinute).toFixed(2) : '0.00'}
+            {station.itemsPerMinute !== null && station.itemsPerMinute !== undefined
+              ? Number(station.itemsPerMinute).toFixed(2)
+              : '0.00'}
           </div>
           <div style={{ fontSize: 11, color: '#718096' }}>Items/Min</div>
         </div>

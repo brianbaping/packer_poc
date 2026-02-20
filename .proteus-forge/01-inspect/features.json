@@ -8,7 +8,11 @@
     "primaryLanguage": "JavaScript",
     "languages": ["JavaScript", "JSX", "YAML", "SQL", "JSON"],
     "frameworks": ["Express.js", "React", "Socket.IO", "Vite"],
-    "entryPoints": ["server/server.js", "packages/packer-app/src/main.jsx", "packages/supervisor-app/src/main.jsx"],
+    "entryPoints": [
+      "server/server.js",
+      "packages/packer-app/src/main.jsx",
+      "packages/supervisor-app/src/main.jsx"
+    ],
     "testCoverage": "moderate",
     "totalFiles": 133
   },
@@ -787,7 +791,15 @@
   "dataModel": {
     "store": "SQLite/PostgreSQL/Azure SQL",
     "ormOrDriver": "better-sqlite3 / pg / mssql",
-    "entities": ["Users", "WorkSessions", "ActivitySnapshots", "StatusLogs", "ApiLogs", "ActivityLogs", "UserSettings"],
+    "entities": [
+      "Users",
+      "WorkSessions",
+      "ActivitySnapshots",
+      "StatusLogs",
+      "ApiLogs",
+      "ActivityLogs",
+      "UserSettings"
+    ],
     "schemaFile": "server/database/schema-registry.js",
     "relationships": {
       "Users": ["WorkSessions", "ActivityLogs"],
@@ -804,7 +816,10 @@
       "name": "Firebase Cloud Messaging (FCM)",
       "type": "messaging",
       "status": "active",
-      "sourceFiles": ["server/services/notification.service.js", "server/services/fcm-token.service.js"],
+      "sourceFiles": [
+        "server/services/notification.service.js",
+        "server/services/fcm-token.service.js"
+      ],
       "description": "Push notifications to topics or individual devices for events (scans, status changes, alerts)"
     },
     {

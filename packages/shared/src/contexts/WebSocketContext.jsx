@@ -4,7 +4,15 @@
  * Creates one WebSocketClient that auto-connects when the user is authenticated,
  * and provides emit/on/off helpers to children.
  */
-import React, { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useMemo,
+} from 'react';
 import { WebSocketClient } from '../websocket/client.js';
 import { useAuth } from './AuthContext.jsx';
 import { REGISTER_STATION } from '../websocket/events.js';
@@ -33,7 +41,9 @@ export function WebSocketProvider({ url, children, socketOptions = {} }) {
   // Connect/disconnect based on auth state
   useEffect(() => {
     const client = clientRef.current;
-    if (!client) return;
+    if (!client) {
+      return;
+    }
 
     if (isAuthenticated && accessToken) {
       const socket = client.connect(accessToken);
@@ -90,14 +100,10 @@ export function WebSocketProvider({ url, children, socketOptions = {} }) {
       off,
       client: clientRef.current,
     }),
-    [connected, emit, on, off],
+    [connected, emit, on, off]
   );
 
-  return (
-    <WebSocketContext.Provider value={value}>
-      {children}
-    </WebSocketContext.Provider>
-  );
+  return <WebSocketContext.Provider value={value}>{children}</WebSocketContext.Provider>;
 }
 
 export function useWebSocket() {

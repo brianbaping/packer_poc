@@ -32,17 +32,21 @@ class RetentionService {
    * Register the retention cron job (daily at 2am UTC).
    */
   schedule() {
-    this._cronJob = cron.schedule('0 2 * * *', async () => {
-      this._logger.info('Starting scheduled data retention...');
-      try {
-        await this.runRetention();
-        this._logger.info('Scheduled data retention completed');
-      } catch (err) {
-        this._logger.error({ err }, 'Scheduled data retention failed');
+    this._cronJob = cron.schedule(
+      '0 2 * * *',
+      async () => {
+        this._logger.info('Starting scheduled data retention...');
+        try {
+          await this.runRetention();
+          this._logger.info('Scheduled data retention completed');
+        } catch (err) {
+          this._logger.error({ err }, 'Scheduled data retention failed');
+        }
+      },
+      {
+        timezone: 'UTC',
       }
-    }, {
-      timezone: 'UTC',
-    });
+    );
 
     this._logger.info('Data retention scheduled at 2am UTC daily');
   }
@@ -77,10 +81,7 @@ class RetentionService {
     cutoff.setDate(cutoff.getDate() - 90);
 
     try {
-      const dropped = await this._activityRepo.deleteOldPartitions(
-        TABLE_NAMES.API_LOGS,
-        cutoff
-      );
+      const dropped = await this._activityRepo.deleteOldPartitions(TABLE_NAMES.API_LOGS, cutoff);
       this._logger.info(
         { count: dropped.length, partitions: dropped },
         'Dropped old api_logs partitions'

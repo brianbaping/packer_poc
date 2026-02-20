@@ -34,7 +34,7 @@ describe('useStaffingCalculator', () => {
 
   it('should start with default values', () => {
     const { result } = renderHook(() =>
-      useStaffingCalculator({ stations: mockStations, toast: mockToast }),
+      useStaffingCalculator({ stations: mockStations, toast: mockToast })
     );
 
     expect(result.current.dailyItems).toBe('');
@@ -44,7 +44,7 @@ describe('useStaffingCalculator', () => {
 
   it('should calculate staffing with valid inputs', () => {
     const { result } = renderHook(() =>
-      useStaffingCalculator({ stations: mockStations, toast: mockToast }),
+      useStaffingCalculator({ stations: mockStations, toast: mockToast })
     );
 
     act(() => {
@@ -62,7 +62,7 @@ describe('useStaffingCalculator', () => {
 
   it('should report error when no active packers', () => {
     const { result } = renderHook(() =>
-      useStaffingCalculator({ stations: [{ username: 'x', status: 'offline' }], toast: mockToast }),
+      useStaffingCalculator({ stations: [{ username: 'x', status: 'offline' }], toast: mockToast })
     );
 
     act(() => {
@@ -78,7 +78,7 @@ describe('useStaffingCalculator', () => {
 
   it('should not calculate with missing inputs', () => {
     const { result } = renderHook(() =>
-      useStaffingCalculator({ stations: mockStations, toast: mockToast }),
+      useStaffingCalculator({ stations: mockStations, toast: mockToast })
     );
 
     act(() => {
@@ -90,7 +90,7 @@ describe('useStaffingCalculator', () => {
 
   it('should determine if target is achievable', () => {
     const { result } = renderHook(() =>
-      useStaffingCalculator({ stations: mockStations, toast: mockToast }),
+      useStaffingCalculator({ stations: mockStations, toast: mockToast })
     );
 
     act(() => {

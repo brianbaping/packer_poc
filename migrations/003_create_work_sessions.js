@@ -71,11 +71,9 @@ exports.up = (pgm) => {
     }
   );
 
-  pgm.createIndex(
-    { schema: 'packer', name: 'work_sessions' },
-    ['packer_name', 'login_time'],
-    { name: 'idx_work_sessions_packer_login' }
-  );
+  pgm.createIndex({ schema: 'packer', name: 'work_sessions' }, ['packer_name', 'login_time'], {
+    name: 'idx_work_sessions_packer_login',
+  });
 };
 
 exports.down = (pgm) => {

@@ -26,18 +26,13 @@
     ],
     "sharedPatterns": "All database tables live in the packer PostgreSQL schema. UUID primary keys use gen_random_uuid(). All timestamp columns use TIMESTAMPTZ. Table names are accessed exclusively via the TABLE_NAMES frozen constant exported from server/database/schema-registry.js (never hardcoded strings). All repository classes accept DatabaseService (and optionally RedisService) as constructor arguments — dependency injection, never import services directly. Redis cache-aside pattern: read from cache first, miss → DB query → cache result with TTL. Return plain JS objects from all repository methods (not class instances). Use $1..$n placeholders for all parameterized queries. Unit tests mock pg.Pool, ioredis, and node-pg-migrate. All tasks in this track depend on task-001 (scaffold) via task-002 (migrations) or task-003 (config) being complete first.",
     "fileOwnershipMap": {
-      "task-002": [
-        "migrations/"
-      ],
+      "task-002": ["migrations/"],
       "task-004": [
         "server/database/db.js",
         "server/database/schema-registry.js",
         "server/database/__tests__/"
       ],
-      "task-005": [
-        "server/database/migrate.js",
-        "server/database/redis.js"
-      ],
+      "task-005": ["server/database/migrate.js", "server/database/redis.js"],
       "task-006": [
         "server/repositories/user.repository.js",
         "server/repositories/__tests__/user.repository.test.js"

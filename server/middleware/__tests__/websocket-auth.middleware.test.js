@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
-
 vi.mock('../../services/security-audit.service', () => ({
   AUDIT_EVENT_TYPES: {
     WEBSOCKET_AUTH: 'WEBSOCKET_AUTH',
@@ -23,7 +19,10 @@ describe('WebSocket Auth Middleware', () => {
       },
     }));
 
-    ({ createWebSocketAuthMiddleware, createEventAuthMiddleware } = require('../websocket-auth.middleware'));
+    ({
+      createWebSocketAuthMiddleware,
+      createEventAuthMiddleware,
+    } = require('../websocket-auth.middleware'));
 
     mockAuthService = {
       verifyAccessToken: vi.fn(),

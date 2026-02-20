@@ -33,12 +33,14 @@ const REFRESH_COOKIE_MAX_AGE = 8 * 60 * 60 * 1000; // 8 hours
  * @param {Function} [deps.tokenRefreshLimiter]
  * @returns {import('express').Router}
  */
-function createAuthRoutes({ authService, auditService, authLimiter, tokenRefreshLimiter }) {
+function createAuthRoutes({ authService, _auditService, authLimiter, tokenRefreshLimiter }) {
   const router = express.Router();
 
   // POST /auth/login
   const loginMiddleware = [];
-  if (authLimiter) loginMiddleware.push(authLimiter);
+  if (authLimiter) {
+    loginMiddleware.push(authLimiter);
+  }
   loginMiddleware.push(validateBody(loginSchema));
 
   router.post('/login', ...loginMiddleware, async (req, res, next) => {
@@ -76,7 +78,9 @@ function createAuthRoutes({ authService, auditService, authLimiter, tokenRefresh
 
   // POST /auth/refresh
   const refreshMiddleware = [];
-  if (tokenRefreshLimiter) refreshMiddleware.push(tokenRefreshLimiter);
+  if (tokenRefreshLimiter) {
+    refreshMiddleware.push(tokenRefreshLimiter);
+  }
 
   router.post('/refresh', ...refreshMiddleware, async (req, res, next) => {
     try {

@@ -22,63 +22,39 @@
       "discipline": "data",
       "taskCount": 8,
       "file": "04-tracks/data.json",
-      "dependsOnTracks": [
-        "track-shared",
-        "track-backend"
-      ],
-      "requiredByTracks": [
-        "track-backend",
-        "track-qa"
-      ]
+      "dependsOnTracks": ["track-shared", "track-backend"],
+      "requiredByTracks": ["track-backend", "track-qa"]
     },
     {
       "id": "track-backend",
       "discipline": "backend",
       "taskCount": 19,
       "file": "04-tracks/backend.json",
-      "dependsOnTracks": [
-        "track-shared",
-        "track-data"
-      ],
-      "requiredByTracks": [
-        "track-frontend",
-        "track-qa"
-      ]
+      "dependsOnTracks": ["track-shared", "track-data"],
+      "requiredByTracks": ["track-frontend", "track-qa"]
     },
     {
       "id": "track-frontend",
       "discipline": "frontend",
       "taskCount": 3,
       "file": "04-tracks/frontend.json",
-      "dependsOnTracks": [
-        "track-shared"
-      ],
-      "requiredByTracks": [
-        "track-qa"
-      ]
+      "dependsOnTracks": ["track-shared"],
+      "requiredByTracks": ["track-qa"]
     },
     {
       "id": "track-devops",
       "discipline": "devops",
       "taskCount": 4,
       "file": "04-tracks/devops.json",
-      "dependsOnTracks": [
-        "track-shared"
-      ],
-      "requiredByTracks": [
-        "track-qa"
-      ]
+      "dependsOnTracks": ["track-shared"],
+      "requiredByTracks": ["track-qa"]
     },
     {
       "id": "track-qa",
       "discipline": "qa",
       "taskCount": 2,
       "file": "04-tracks/qa.json",
-      "dependsOnTracks": [
-        "track-backend",
-        "track-frontend",
-        "track-devops"
-      ],
+      "dependsOnTracks": ["track-backend", "track-frontend", "track-devops"],
       "requiredByTracks": []
     }
   ]

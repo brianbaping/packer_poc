@@ -25,14 +25,7 @@ let flushTimer = null;
  * @param {string} [params.stationId]
  * @param {string} [params.username]
  */
-export function reportError({
-  errorMessage,
-  stackTrace,
-  component,
-  context,
-  stationId,
-  username,
-}) {
+export function reportError({ errorMessage, stackTrace, component, context, stationId, username }) {
   errorQueue.push({
     errorMessage,
     stackTrace: stackTrace || '',
@@ -64,7 +57,9 @@ export function flushErrors() {
     flushTimer = null;
   }
 
-  if (errorQueue.length === 0) return;
+  if (errorQueue.length === 0) {
+    return;
+  }
 
   // Take up to MAX_BATCH_SIZE errors
   const batch = errorQueue.splice(0, MAX_BATCH_SIZE);

@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
-
 vi.mock('../../observability/logger', () => ({
   createChildLogger: () => ({
     info: vi.fn(),
@@ -200,11 +196,10 @@ describe('AuthService', () => {
     });
 
     it('throws on expired token', async () => {
-      const token = jwt.sign(
-        { sub: 'user-123', jti: 'jti-1' },
-        'test-jwt-secret',
-        { algorithm: 'HS256', expiresIn: '-1s' }
-      );
+      const token = jwt.sign({ sub: 'user-123', jti: 'jti-1' }, 'test-jwt-secret', {
+        algorithm: 'HS256',
+        expiresIn: '-1s',
+      });
 
       await expect(service.verifyAccessToken(token)).rejects.toThrow();
     });
@@ -212,11 +207,10 @@ describe('AuthService', () => {
     it('throws on denylisted JTI', async () => {
       mockRedis.get.mockResolvedValue('1');
 
-      const token = jwt.sign(
-        { sub: 'user-123', jti: 'revoked-jti' },
-        'test-jwt-secret',
-        { algorithm: 'HS256', expiresIn: '15m' }
-      );
+      const token = jwt.sign({ sub: 'user-123', jti: 'revoked-jti' }, 'test-jwt-secret', {
+        algorithm: 'HS256',
+        expiresIn: '15m',
+      });
 
       await expect(service.verifyAccessToken(token)).rejects.toThrow('Token has been revoked');
     });
@@ -226,11 +220,10 @@ describe('AuthService', () => {
     it('adds access token JTI to Redis denylist', async () => {
       vi.spyOn(bcrypt, 'compare').mockResolvedValue(true);
 
-      const accessToken = jwt.sign(
-        { sub: 'user-123', jti: 'test-jti' },
-        'test-jwt-secret',
-        { algorithm: 'HS256', expiresIn: '15m' }
-      );
+      const accessToken = jwt.sign({ sub: 'user-123', jti: 'test-jti' }, 'test-jwt-secret', {
+        algorithm: 'HS256',
+        expiresIn: '15m',
+      });
       const refreshToken = jwt.sign(
         { sub: 'user-123', type: 'refresh' },
         'test-jwt-refresh-secret',
@@ -239,11 +232,7 @@ describe('AuthService', () => {
 
       await service.logout(refreshToken, accessToken);
 
-      expect(mockRedis.set).toHaveBeenCalledWith(
-        'denylist:test-jti',
-        '1',
-        expect.any(Number)
-      );
+      expect(mockRedis.set).toHaveBeenCalledWith('denylist:test-jti', '1', expect.any(Number));
     });
   });
 
@@ -265,8 +254,8 @@ describe('AuthService', () => {
 
       mockDb.query
         .mockResolvedValueOnce({ rows: [mockRow] }) // SELECT refresh_tokens
-        .mockResolvedValueOnce({ rows: [] })       // DELETE old
-        .mockResolvedValueOnce({ rows: [] });      // INSERT new
+        .mockResolvedValueOnce({ rows: [] }) // DELETE old
+        .mockResolvedValueOnce({ rows: [] }); // INSERT new
 
       vi.spyOn(bcrypt, 'compare').mockResolvedValue(true);
       vi.spyOn(bcrypt, 'hash').mockResolvedValue('new-hash');

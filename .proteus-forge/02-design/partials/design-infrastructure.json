@@ -128,9 +128,7 @@
       "name": "Observability Stack",
       "description": "Structured JSON logging via pino with correlation IDs propagated from HTTP to WebSocket. Prometheus metrics endpoint (/metrics) with prom-client exposing HTTP, WebSocket, station, packing, and database query metrics. OpenTelemetry tracing with auto-instrumentation for Express, HTTP, and database. Alerting rules for pod restarts, error rates, WebSocket drops, and latency.",
       "implementsFeatures": ["feat-830", "feat-860"],
-      "exposedInterfaces": [
-        { "type": "REST", "path": "/metrics", "methods": ["GET"] }
-      ],
+      "exposedInterfaces": [{ "type": "REST", "path": "/metrics", "methods": ["GET"] }],
       "ownedEntities": [],
       "discipline": "devops"
     }
@@ -140,13 +138,21 @@
       "topic": "Docker base image version",
       "choice": "node:22-alpine (LTS) pinned by digest",
       "rationale": "Node 22 is the current LTS line, Alpine provides minimal attack surface and small image size. Pinning by digest ensures reproducible builds. The POC used node:24-alpine which is not yet LTS.",
-      "alternatives": ["node:24-alpine (current in POC)", "node:22-slim (Debian-based)", "distroless Node.js image"]
+      "alternatives": [
+        "node:24-alpine (current in POC)",
+        "node:22-slim (Debian-based)",
+        "distroless Node.js image"
+      ]
     },
     {
       "topic": "Nginx configuration management",
       "choice": "External nginx config file COPYed into Docker image",
       "rationale": "The POC generates nginx config via echo commands in the Dockerfile, making it hard to read, lint, and maintain. An external file enables version control, syntax highlighting, and nginx config linting in CI.",
-      "alternatives": ["Keep inline echo approach", "Use envsubst for templated nginx config", "Replace nginx with Caddy"]
+      "alternatives": [
+        "Keep inline echo approach",
+        "Use envsubst for templated nginx config",
+        "Replace nginx with Caddy"
+      ]
     },
     {
       "topic": "Container registry",
@@ -158,7 +164,12 @@
       "topic": "Secret management",
       "choice": "Azure Key Vault with CSI Secret Store Driver and Workload Identity",
       "rationale": "Eliminates storing secrets in GitHub Actions. Supports auto-rotation. Workload Identity provides zero-secret pod authentication. The POC creates secrets inline in CI via kubectl, which is fragile and hard to audit.",
-      "alternatives": ["GitHub Actions secrets with kubectl create (current)", "Sealed Secrets", "HashiCorp Vault", "External Secrets Operator"]
+      "alternatives": [
+        "GitHub Actions secrets with kubectl create (current)",
+        "Sealed Secrets",
+        "HashiCorp Vault",
+        "External Secrets Operator"
+      ]
     },
     {
       "topic": "Redis provider",
@@ -170,43 +181,72 @@
       "topic": "Socket.IO multi-pod strategy",
       "choice": "@socket.io/redis-adapter for pub/sub across pods",
       "rationale": "Socket.IO Redis adapter is the officially recommended approach for multi-pod WebSocket deployments. It broadcasts events through Redis pub/sub so any pod can serve any client. Combined with ClientIP session affinity, this provides both reliability and performance.",
-      "alternatives": ["Sticky sessions only (no adapter)", "@socket.io/redis-streams-adapter", "Replace Socket.IO with native WebSocket + Redis pub/sub"]
+      "alternatives": [
+        "Sticky sessions only (no adapter)",
+        "@socket.io/redis-streams-adapter",
+        "Replace Socket.IO with native WebSocket + Redis pub/sub"
+      ]
     },
     {
       "topic": "CI/CD workflow structure",
       "choice": "Four separate workflows: ci, deploy-dev, deploy-staging, deploy-prod",
       "rationale": "Separating workflows provides clear boundaries, independent triggers, and easier permission management. The staging workflow includes an approval gate before prod promotion. The POC has a single deploy workflow targeting only dev.",
-      "alternatives": ["Single workflow with environment matrix", "Monorepo CI tool (Nx, Turborepo)", "ArgoCD GitOps"]
+      "alternatives": [
+        "Single workflow with environment matrix",
+        "Monorepo CI tool (Nx, Turborepo)",
+        "ArgoCD GitOps"
+      ]
     },
     {
       "topic": "Kubernetes health check strategy",
       "choice": "Three-probe system: startup, liveness, readiness",
       "rationale": "Startup probe allows slow initial boot without affecting liveness detection. Liveness checks the Node.js process responsiveness. Readiness verifies database connectivity before accepting traffic. The POC liveness probe targets / (nginx static) which does not verify backend health.",
-      "alternatives": ["Two-probe (liveness + readiness) as in POC", "Single health endpoint for all probes", "TCP socket probes"]
+      "alternatives": [
+        "Two-probe (liveness + readiness) as in POC",
+        "Single health endpoint for all probes",
+        "TCP socket probes"
+      ]
     },
     {
       "topic": "Staging environment addition",
       "choice": "Add a staging Kustomize overlay between dev and prod",
       "rationale": "The POC jumps from dev directly to prod. A staging environment enables running E2E tests, load tests, and manual validation in a production-like environment before promoting to prod. Uses identical resource configuration to prod but with fewer replicas.",
-      "alternatives": ["Dev-only testing before prod (current)", "Feature branch environments", "Canary deployments to prod"]
+      "alternatives": [
+        "Dev-only testing before prod (current)",
+        "Feature branch environments",
+        "Canary deployments to prod"
+      ]
     },
     {
       "topic": "Structured logging library",
       "choice": "pino for structured JSON logging",
       "rationale": "pino is the fastest Node.js JSON logger, has minimal overhead, and supports child loggers for request-scoped context (trace IDs). It outputs newline-delimited JSON that integrates directly with Azure Monitor, ELK, or any log aggregator.",
-      "alternatives": ["winston", "bunyan", "console.log with JSON.stringify (manual)", "Morgan for HTTP only"]
+      "alternatives": [
+        "winston",
+        "bunyan",
+        "console.log with JSON.stringify (manual)",
+        "Morgan for HTTP only"
+      ]
     },
     {
       "topic": "Database backup strategy",
       "choice": "Azure SQL automatic backups with geo-redundant storage and long-term retention",
       "rationale": "Azure SQL provides built-in automatic backups with configurable retention. Geo-redundant storage protects against regional outages. Long-term retention policies (weekly for 52 weeks) satisfy compliance requirements. No custom backup scripts needed.",
-      "alternatives": ["Custom pg_dump CronJob", "Azure Backup vault", "Third-party backup tool (Veeam, Commvault)"]
+      "alternatives": [
+        "Custom pg_dump CronJob",
+        "Azure Backup vault",
+        "Third-party backup tool (Veeam, Commvault)"
+      ]
     },
     {
       "topic": "E2E test database strategy in CI",
       "choice": "SQLite for CI E2E tests with init-sqlite.sql initialization",
       "rationale": "SQLite requires no external service, starts instantly, and is already supported by the application's database abstraction layer. This unblocks the currently disabled E2E tests without adding PostgreSQL or Azure SQL service containers to CI.",
-      "alternatives": ["PostgreSQL service container in CI", "Azure SQL test instance", "Mock database layer"]
+      "alternatives": [
+        "PostgreSQL service container in CI",
+        "Azure SQL test instance",
+        "Mock database layer"
+      ]
     }
   ],
   "crossDomainDependencies": [

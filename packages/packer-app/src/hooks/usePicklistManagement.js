@@ -2,7 +2,7 @@
  * usePicklistManagement — Loads and tracks picklist from MES API proxy.
  */
 import { useState, useCallback } from 'react';
-import { loggedFetch, ENDPOINTS, useLocalStorage } from '@packing/shared';
+import { loggedFetch, useLocalStorage } from '@packing/shared';
 import { detectBarcodeType, buildApiUrl, getHttpMethodForIdType } from '../utils/barcode.js';
 
 export function usePicklistManagement({ toast }) {
@@ -17,7 +17,9 @@ export function usePicklistManagement({ toast }) {
   const [loading, setLoading] = useState(false);
 
   const getItemKey = useCallback((item) => {
-    if (item.serialNumber) return `${item.line}|${item.serialNumber}`;
+    if (item.serialNumber) {
+      return `${item.line}|${item.serialNumber}`;
+    }
     return item.line;
   }, []);
 
@@ -100,7 +102,17 @@ export function usePicklistManagement({ toast }) {
         setLoading(false);
       }
     },
-    [toast, getItemKey, setItems, setCurrentPicklist, setCompanyName, setCustomerNumber, setShippingMethod, setDeliveryNumber, setShipDate],
+    [
+      toast,
+      getItemKey,
+      setItems,
+      setCurrentPicklist,
+      setCompanyName,
+      setCustomerNumber,
+      setShippingMethod,
+      setDeliveryNumber,
+      setShipDate,
+    ]
   );
 
   const clearPicklist = useCallback(() => {
@@ -112,7 +124,15 @@ export function usePicklistManagement({ toast }) {
     setShipDate('');
     setCustomerNumber('');
     setDetectedType({ type: '', status: '' });
-  }, [setItems, setCurrentPicklist, setCompanyName, setShippingMethod, setDeliveryNumber, setShipDate, setCustomerNumber]);
+  }, [
+    setItems,
+    setCurrentPicklist,
+    setCompanyName,
+    setShippingMethod,
+    setDeliveryNumber,
+    setShipDate,
+    setCustomerNumber,
+  ]);
 
   return {
     items,

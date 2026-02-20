@@ -20,20 +20,22 @@ export async function loginViaUI(page, { username, password }) {
   });
 
   // Fill credentials
-  const usernameInput = page.locator(
-    'input[name="username"], input[placeholder*="username" i], input[type="text"]'
-  ).first();
-  const passwordInput = page.locator(
-    'input[name="password"], input[placeholder*="password" i], input[type="password"]'
-  ).first();
+  const usernameInput = page
+    .locator('input[name="username"], input[placeholder*="username" i], input[type="text"]')
+    .first();
+  const passwordInput = page
+    .locator('input[name="password"], input[placeholder*="password" i], input[type="password"]')
+    .first();
 
   await usernameInput.fill(username);
   await passwordInput.fill(password);
 
   // Submit the form
-  const submitButton = page.locator(
-    'button[type="submit"], button:has-text("Login"), button:has-text("Sign In"), button:has-text("Log In")'
-  ).first();
+  const submitButton = page
+    .locator(
+      'button[type="submit"], button:has-text("Login"), button:has-text("Sign In"), button:has-text("Log In")'
+    )
+    .first();
   await submitButton.click();
 }
 
@@ -73,9 +75,7 @@ export async function getAuthToken(request, credentials) {
   });
 
   if (response.status() !== 200) {
-    throw new Error(
-      `Login failed with status ${response.status()}: ${await response.text()}`
-    );
+    throw new Error(`Login failed with status ${response.status()}: ${await response.text()}`);
   }
 
   const body = await response.json();

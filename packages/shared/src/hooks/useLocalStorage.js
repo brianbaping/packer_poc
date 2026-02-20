@@ -22,6 +22,7 @@ export function useLocalStorage(key, initialValue) {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (err) {
       // localStorage may be full or unavailable
+      // eslint-disable-next-line no-console
       console.error(`Error saving to localStorage key "${key}":`, err);
     }
   }, [key, value]);

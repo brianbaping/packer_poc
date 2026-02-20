@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const { SnapshotRepository } = require('../snapshot.repository');
 
 describe('SnapshotRepository', () => {

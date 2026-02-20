@@ -67,7 +67,9 @@ function createEventAuthMiddleware(...requiredRoles) {
   return function eventAuthCheck(socket, _data, callback) {
     if (!socket.user) {
       const error = new Error('Authentication required');
-      if (typeof callback === 'function') callback({ error: error.message });
+      if (typeof callback === 'function') {
+        callback({ error: error.message });
+      }
       return false;
     }
 
@@ -76,7 +78,9 @@ function createEventAuthMiddleware(...requiredRoles) {
 
     if (!hasRole) {
       const error = new Error(`Requires one of roles: ${requiredRoles.join(', ')}`);
-      if (typeof callback === 'function') callback({ error: error.message });
+      if (typeof callback === 'function') {
+        callback({ error: error.message });
+      }
       return false;
     }
 

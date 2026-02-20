@@ -32,13 +32,7 @@ class SessionRepository {
        (packer_name, packer_username, station_id, login_time, user_id)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [
-        packerName,
-        packerUsername,
-        stationId,
-        loginTime || new Date().toISOString(),
-        userId || null,
-      ]
+      [packerName, packerUsername, stationId, loginTime || new Date().toISOString(), userId || null]
     );
 
     return rows[0];
@@ -78,7 +72,15 @@ class SessionRepository {
            updated_at = NOW()
        WHERE id = $7
        RETURNING *`,
-      [logoutTime, itemsPacked, boxesPacked, activeMinutes, maintenanceMinutes, outOfWorkMinutes, id]
+      [
+        logoutTime,
+        itemsPacked,
+        boxesPacked,
+        activeMinutes,
+        maintenanceMinutes,
+        outOfWorkMinutes,
+        id,
+      ]
     );
 
     return rows.length > 0 ? rows[0] : null;

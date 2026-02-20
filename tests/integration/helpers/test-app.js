@@ -97,10 +97,7 @@ export async function loginUser(request, { username, password, workstationId }) 
 export async function createAuthenticatedAgent(baseUrl, credentials) {
   const agent = supertest.agent(baseUrl);
 
-  const res = await agent
-    .post('/auth/login')
-    .send(credentials)
-    .expect(200);
+  const res = await agent.post('/auth/login').send(credentials).expect(200);
 
   return {
     agent,

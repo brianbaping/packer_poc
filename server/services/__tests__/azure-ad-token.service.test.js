@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach, afterEach } = require('vitest');
-
 vi.mock('../../observability/logger', () => ({
   createChildLogger: () => ({
     info: vi.fn(),

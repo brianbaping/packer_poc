@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const express = require('express');
 const request = require('supertest');
 const createLogsRoutes = require('../logs.routes');
@@ -41,14 +38,12 @@ describe('Logs Routes', () => {
   describe('POST /api/logs/api', () => {
     it('returns 201 with valid body', async () => {
       buildApp();
-      const res = await request(app)
-        .post('/api/logs/api')
-        .send({
-          endpoint: '/api/test',
-          method: 'GET',
-          statusCode: 200,
-          durationMs: 50,
-        });
+      const res = await request(app).post('/api/logs/api').send({
+        endpoint: '/api/test',
+        method: 'GET',
+        statusCode: 200,
+        durationMs: 50,
+      });
 
       expect(res.status).toBe(201);
       expect(mockActivityRepo.createApiLog).toHaveBeenCalled();
@@ -74,9 +69,7 @@ describe('Logs Routes', () => {
   describe('POST /api/logs/activity', () => {
     it('creates activity log', async () => {
       buildApp();
-      const res = await request(app)
-        .post('/api/logs/activity')
-        .send({ action: 'test_action' });
+      const res = await request(app).post('/api/logs/activity').send({ action: 'test_action' });
 
       expect(res.status).toBe(201);
     });

@@ -1,7 +1,7 @@
 /**
  * ScanInterface — Barcode scanning input and status display.
  */
-import React, { useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 
 export default function ScanInterface({
   scanValue,
@@ -38,7 +38,11 @@ export default function ScanInterface({
           autoFocus
           style={{ flex: 1, padding: 8 }}
         />
-        <button type="submit" disabled={disabled || !scanValue.trim()} style={{ padding: '8px 16px' }}>
+        <button
+          type="submit"
+          disabled={disabled || !scanValue.trim()}
+          style={{ padding: '8px 16px' }}
+        >
           {label}
         </button>
       </form>
@@ -47,7 +51,12 @@ export default function ScanInterface({
           style={{
             marginTop: 4,
             fontSize: 12,
-            color: detectedType.status === 'error' ? '#c53030' : detectedType.status === 'success' ? '#2f855a' : '#975a16',
+            color:
+              detectedType.status === 'error'
+                ? '#c53030'
+                : detectedType.status === 'success'
+                  ? '#2f855a'
+                  : '#975a16',
           }}
         >
           {detectedType.type}

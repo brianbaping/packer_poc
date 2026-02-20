@@ -1,7 +1,6 @@
 /**
  * PackedBoxesTable — Displays completed/packed boxes.
  */
-import React from 'react';
 import { formatDateTime } from '@packing/shared';
 
 export default function PackedBoxesTable({ boxes, onViewContents }) {
@@ -49,5 +48,10 @@ export default function PackedBoxesTable({ boxes, onViewContents }) {
   );
 }
 
-const thStyle = { textAlign: 'left', padding: '8px 12px', borderBottom: '2px solid #cbd5e0', fontSize: 13 };
+const thStyle = {
+  textAlign: 'left',
+  padding: '8px 12px',
+  borderBottom: '2px solid #cbd5e0',
+  fontSize: 13,
+};
 const tdStyle = { padding: '6px 12px', fontSize: 13 };

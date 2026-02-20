@@ -30,7 +30,9 @@ function createErrorReportRoutes({ db, notificationService, errorReportingLimite
   const router = express.Router();
 
   const middleware = [];
-  if (errorReportingLimiter) middleware.push(errorReportingLimiter);
+  if (errorReportingLimiter) {
+    middleware.push(errorReportingLimiter);
+  }
   middleware.push(validateBody(errorReportSchema));
 
   router.post('/', ...middleware, async (req, res, next) => {

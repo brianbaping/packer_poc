@@ -55,9 +55,7 @@
         "All timestamp columns use TIMESTAMPTZ",
         "All foreign key constraints and indexes specified in the description are present"
       ],
-      "fileOwnership": [
-        "migrations/"
-      ]
+      "fileOwnership": ["migrations/"]
     },
     {
       "id": "task-003",
@@ -78,9 +76,7 @@
         "Azure Key Vault secrets override env vars when AZURE_KEYVAULT_URI is set",
         "All config keys listed in the description are documented with their env var equivalents"
       ],
-      "fileOwnership": [
-        "server/config/"
-      ]
+      "fileOwnership": ["server/config/"]
     },
     {
       "id": "task-004",
@@ -126,10 +122,7 @@
         "RedisService.healthCheck() returns latency in milliseconds",
         "Unit tests mock ioredis and node-pg-migrate"
       ],
-      "fileOwnership": [
-        "server/database/migrate.js",
-        "server/database/redis.js"
-      ]
+      "fileOwnership": ["server/database/migrate.js", "server/database/redis.js"]
     },
     {
       "id": "task-006",
@@ -632,7 +625,15 @@
       "description": "Create server/websocket/socket-handlers.js. Implements all WebSocket event handlers registered on an authenticated Socket.IO namespace (using WebSocket auth middleware). Define Zod schemas for all event payloads. Handlers:\n(1) register-station — Zod: { stationId, username, displayName }; checks for duplicate packer via StationStateService.findByUsername(); if found, emits error to new socket; calls SessionService.startSession(); sets station state; broadcasts all-stations to supervisor room;\n(2) station-status — Zod: { stationId, status, itemsPacked, boxesPacked, itemsPerMinute }; updates station state; calls ActivityRepository.createStatusLog() and createActivityLog(); broadcasts;\n(3) request-help — Zod: { stationId, message? }; sets needsHelp=true in station state; broadcasts;\n(4) clear-help — clears needsHelp; broadcasts;\n(5) maintenance — Zod: { stationId, active: boolean }; updates status; creates status log;\n(6) out-of-work — Zod: { stationId, active: boolean }; updates status; creates status log;\n(7) supervisor-message — Zod: { targetUsername, message }; authorize('supervisor','admin') check; finds station by username; emits 'message' event to target socket; sets hasMessage=true in state;\n(8) acknowledge-message — clears message state;\n(9) get-all-stations — authorize('supervisor','admin'); returns StationStateService.getAll();\n(10) disconnect — calls SessionService.closeSession() for station's open session; deletes from StationStateService; broadcasts.",
       "discipline": "backend",
       "service": "svc-socket-handlers",
-      "implementsFeatures": ["feat-210", "feat-220", "feat-230", "feat-240", "feat-260", "feat-270", "feat-280"],
+      "implementsFeatures": [
+        "feat-210",
+        "feat-220",
+        "feat-230",
+        "feat-240",
+        "feat-260",
+        "feat-270",
+        "feat-280"
+      ],
       "dependsOn": ["task-014", "task-017", "task-019"],
       "estimatedComplexity": "high",
       "testingExpectation": "unit",
@@ -682,7 +683,19 @@
       "discipline": "backend",
       "service": "svc-server-bootstrap",
       "implementsFeatures": ["feat-001", "feat-200"],
-      "dependsOn": ["task-018", "task-019", "task-020", "task-021", "task-022", "task-023", "task-024", "task-025", "task-026", "task-027", "task-010"],
+      "dependsOn": [
+        "task-018",
+        "task-019",
+        "task-020",
+        "task-021",
+        "task-022",
+        "task-023",
+        "task-024",
+        "task-025",
+        "task-026",
+        "task-027",
+        "task-010"
+      ],
       "estimatedComplexity": "medium",
       "testingExpectation": "integration",
       "testScope": "server/__tests__/server.integration.test.js",
@@ -693,9 +706,7 @@
         "Socket.IO and HTTP server both listening on same port",
         "All routes respond (not 404) per the design interfaces"
       ],
-      "fileOwnership": [
-        "server/server.js"
-      ]
+      "fileOwnership": ["server/server.js"]
     },
     {
       "id": "task-029",
@@ -703,7 +714,16 @@
       "description": "Create packages/shared/. This is the @packing/shared npm workspace package consumed by both frontend apps.\n\npackage.json: name: @packing/shared, main: src/index.js, no framework peer dependencies beyond react.\n\nModules to implement:\n(1) src/websocket/events.js — exported frozen constants for all Socket.IO event names: REGISTER_STATION, STATION_STATUS, REQUEST_HELP, CLEAR_HELP, MAINTENANCE, OUT_OF_WORK, SUPERVISOR_MESSAGE, ACKNOWLEDGE_MESSAGE, GET_ALL_STATIONS, ALL_STATIONS, STATION_REGISTERED, MESSAGE_RECEIVED, HELP_CLEARED, ERROR with JSDoc payload shape comments;\n(2) src/websocket/client.js — WebSocketClient class wrapping socket.io-client: constructor(url, options), connect(authToken) establishing connection with auth.token, disconnect(), emit(event, data), on(event, handler), off(event, handler), auto-reconnect (infinite), onReconnect callback;\n(3) src/api/client.js — loggedFetch(url, options) wrapping fetch: injects Authorization: Bearer header from token store, 30s AbortController timeout, retry on 5xx/network errors (max 2 retries, 1s backoff), on 401 calls refreshAccessToken() then retries once, logs performance via POST /api/logs/api;\n(4) src/api/auth.js — login(username, password, workstationId), refreshToken(), logout() calling /auth/* endpoints;\n(5) src/api/endpoints.js — all API endpoint paths as constants;\n(6) src/utils/formatters.js — formatDateTime, formatDuration, formatItemsPerMinute, formatStatus;\n(7) src/utils/validators.js — validateBarcode, validateUsername, validateStation;\n(8) src/hooks/useToast.js — React hook for toast notification state;\n(9) src/hooks/useLocalStorage.js — React hook for localStorage with JSON serialization;\n(10) src/contexts/AuthContext.jsx — React context provider managing accessToken, user, login/logout, 401 auto-refresh;\n(11) src/contexts/WebSocketContext.jsx — React context provider creating a single WebSocketClient per app;\n(12) src/components/ErrorBoundary.jsx — React class component for error boundary;\n(13) src/error-reporter.js — batches errors (max 5/10s) and POSTs to /report-issue;\n(14) src/index.js — re-exports all public API.",
       "discipline": "frontend",
       "service": "svc-shared-lib",
-      "implementsFeatures": ["feat-700", "feat-710", "feat-720", "feat-730", "feat-740", "feat-750", "feat-760", "feat-770"],
+      "implementsFeatures": [
+        "feat-700",
+        "feat-710",
+        "feat-720",
+        "feat-730",
+        "feat-740",
+        "feat-750",
+        "feat-760",
+        "feat-770"
+      ],
       "dependsOn": ["task-001"],
       "estimatedComplexity": "high",
       "testingExpectation": "unit",
@@ -718,9 +738,7 @@
         "useToast() returns { toasts, addToast, removeToast }",
         "Unit tests use vitest with React Testing Library"
       ],
-      "fileOwnership": [
-        "packages/shared/"
-      ]
+      "fileOwnership": ["packages/shared/"]
     },
     {
       "id": "task-030",
@@ -728,7 +746,15 @@
       "description": "Create packages/packer-app/. React 18 + Vite 5 SPA served at /.\n\npackage.json: depends on @packing/shared (workspace), react 18, react-dom, socket.io-client.\nvite.config.js: base: '/', outDir: 'dist', manualChunks: { vendor: ['react','react-dom'], socket: ['socket.io-client'] }.\n\nApplication structure:\n(1) src/main.jsx — React root with AuthProvider, WebSocketProvider, NotificationProvider, ErrorBoundary;\n(2) src/App.jsx — main component: renders LoginScreen or PackerDashboard based on auth state;\n(3) src/components/LoginScreen.jsx — username/password form calling auth.login(), displays validation errors;\n(4) src/components/PackerDashboard.jsx — main working view with sidebar and scan interface;\n(5) src/components/ScanInterface.jsx — barcode input, item matching display;\n(6) src/components/ItemsTable.jsx — current picklist items with status;\n(7) src/components/CurrentBoxTable.jsx — items in current box;\n(8) src/components/PackedBoxesTable.jsx — completed boxes list;\n(9) src/components/HelpModal.jsx (lazy) — help request form;\n(10) src/components/ActivityLogsModal.jsx (lazy) — recent activity display;\n(11) src/hooks/usePackerSession.js — manages packer login state, WebSocket registration, help requests, logout;\n(12) src/hooks/usePicklistManagement.js — loads and tracks picklist from MES API;\n(13) src/hooks/useBoxManagement.js — useReducer-based box state: ADD_ITEM, CLOSE_BOX, NEW_BOX;\n(14) src/hooks/useItemScanning.js — barcode parse, validate against picklist, trigger notifications;\n(15) src/utils/barcode.js — parseBarcode(raw) returning { itemId, quantity };\n(16) src/utils/formatters.js — packer-specific formatters re-exporting from @packing/shared where possible.",
       "discipline": "frontend",
       "service": "svc-packer-app",
-      "implementsFeatures": ["feat-500", "feat-510", "feat-520", "feat-530", "feat-540", "feat-550", "feat-560"],
+      "implementsFeatures": [
+        "feat-500",
+        "feat-510",
+        "feat-520",
+        "feat-530",
+        "feat-540",
+        "feat-550",
+        "feat-560"
+      ],
       "dependsOn": ["task-029"],
       "estimatedComplexity": "high",
       "testingExpectation": "unit",
@@ -743,9 +769,7 @@
         "npm run build in packages/packer-app/ completes without errors",
         "Unit tests use vitest + React Testing Library"
       ],
-      "fileOwnership": [
-        "packages/packer-app/"
-      ]
+      "fileOwnership": ["packages/packer-app/"]
     },
     {
       "id": "task-031",
@@ -767,9 +791,7 @@
         "npm run build in packages/supervisor-app/ completes without errors",
         "Unit tests use vitest + React Testing Library"
       ],
-      "fileOwnership": [
-        "packages/supervisor-app/"
-      ]
+      "fileOwnership": ["packages/supervisor-app/"]
     },
     {
       "id": "task-032",
@@ -790,11 +812,7 @@
         "Static assets at /assets/* include Cache-Control: immutable header",
         "All three build stages are distinct and use cache mounts for npm"
       ],
-      "fileOwnership": [
-        "Dockerfile",
-        "nginx.conf",
-        "supervisord.conf"
-      ]
+      "fileOwnership": ["Dockerfile", "nginx.conf", "supervisord.conf"]
     },
     {
       "id": "task-033",
@@ -815,9 +833,7 @@
         "All three probes (startup, liveness, readiness) present in base deployment",
         "NetworkPolicy restricts ingress to nginx-ingress namespace"
       ],
-      "fileOwnership": [
-        "manifests/"
-      ]
+      "fileOwnership": ["manifests/"]
     },
     {
       "id": "task-034",
@@ -863,11 +879,7 @@
         "All sensitive values in .env.example have placeholder values (not real secrets)",
         "vitest.config.js includes all three workspace packages and server/"
       ],
-      "fileOwnership": [
-        ".env.example",
-        ".env.test",
-        "vitest.config.js"
-      ]
+      "fileOwnership": [".env.example", ".env.test", "vitest.config.js"]
     },
     {
       "id": "task-036",
@@ -889,9 +901,7 @@
         "Integration tests complete in under 120 seconds total",
         "npm test in root runs all unit + integration tests"
       ],
-      "fileOwnership": [
-        "tests/integration/"
-      ]
+      "fileOwnership": ["tests/integration/"]
     },
     {
       "id": "task-037",
@@ -911,10 +921,7 @@
         "E2E tests do not depend on external Azure/Firebase services (stubbed)",
         "E2E suite completes in under 5 minutes"
       ],
-      "fileOwnership": [
-        "tests/e2e/",
-        "playwright.config.js"
-      ]
+      "fileOwnership": ["tests/e2e/", "playwright.config.js"]
     }
   ],
   "executionWaves": [

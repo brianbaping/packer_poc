@@ -1,28 +1,17 @@
-'use strict';
+import { vi } from 'vitest';
+import { DatabaseService } from '../db';
 
-const { describe, it, expect, vi, beforeEach } = require('vitest');
-
-// Mock pg module before requiring db.js
-vi.mock('pg', () => {
-  const mockClient = {
-    query: vi.fn(),
-    release: vi.fn(),
-  };
-  const mockPool = {
-    connect: vi.fn().mockResolvedValue(mockClient),
-    query: vi.fn().mockResolvedValue({ rows: [] }),
-    end: vi.fn().mockResolvedValue(undefined),
-    on: vi.fn(),
-  };
-  return {
-    Pool: vi.fn(() => mockPool),
-    __mockPool: mockPool,
-    __mockClient: mockClient,
-  };
-});
-
-const { Pool, __mockPool: mockPool, __mockClient: mockClient } = require('pg');
-const { DatabaseService } = require('../db');
+const mockClient = {
+  query: vi.fn(),
+  release: vi.fn(),
+};
+const mockPool = {
+  connect: vi.fn().mockResolvedValue(mockClient),
+  query: vi.fn().mockResolvedValue({ rows: [] }),
+  end: vi.fn().mockResolvedValue(undefined),
+  on: vi.fn(),
+};
+const MockPool = vi.fn(() => mockPool);
 
 describe('DatabaseService', () => {
   let db;
@@ -34,19 +23,20 @@ describe('DatabaseService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    MockPool.mockImplementation(() => mockPool);
     mockPool.connect.mockResolvedValue(mockClient);
     mockPool.query.mockResolvedValue({ rows: [] });
     mockPool.end.mockResolvedValue(undefined);
     mockClient.query.mockResolvedValue({ rows: [] });
     mockClient.release.mockReturnValue(undefined);
-    db = new DatabaseService('postgresql://localhost/test', mockLogger);
+    db = new DatabaseService('postgresql://localhost/test', mockLogger, MockPool);
   });
 
   describe('initialize()', () => {
     it('should create a pool and verify connection', async () => {
       await db.initialize();
 
-      expect(Pool).toHaveBeenCalledWith(
+      expect(MockPool).toHaveBeenCalledWith(
         expect.objectContaining({
           connectionString: 'postgresql://localhost/test',
           max: 20,
@@ -91,11 +81,22 @@ describe('DatabaseService', () => {
     });
 
     it('should retry up to 10 times by default', async () => {
+      vi.useFakeTimers();
       mockPool.connect.mockRejectedValue(new Error('ECONNREFUSED'));
 
-      await expect(db.initialize()).rejects.toThrow('ECONNREFUSED');
+      const initPromise = db.initialize().catch((e) => e);
+
+      // Advance through all retry delays
+      for (let i = 0; i < 10; i++) {
+        await vi.advanceTimersByTimeAsync(30001);
+      }
+
+      const error = await initPromise;
+      expect(error).toBeInstanceOf(Error);
+      expect(error.message).toBe('ECONNREFUSED');
 
       expect(mockPool.connect).toHaveBeenCalledTimes(10);
+      vi.useRealTimers();
     });
   });
 
@@ -108,10 +109,9 @@ describe('DatabaseService', () => {
 
       const result = await db.query('SELECT * FROM packer.users WHERE id = $1', ['123']);
 
-      expect(mockPool.query).toHaveBeenCalledWith(
-        'SELECT * FROM packer.users WHERE id = $1',
-        ['123']
-      );
+      expect(mockPool.query).toHaveBeenCalledWith('SELECT * FROM packer.users WHERE id = $1', [
+        '123',
+      ]);
       expect(result.rows).toEqual([{ id: '123', username: 'test' }]);
     });
 
@@ -124,9 +124,7 @@ describe('DatabaseService', () => {
     });
 
     it('should throw if not initialized', async () => {
-      await expect(db.query('SELECT 1')).rejects.toThrow(
-        'DatabaseService not initialized'
-      );
+      await expect(db.query('SELECT 1')).rejects.toThrow('DatabaseService not initialized');
     });
   });
 
@@ -163,7 +161,7 @@ describe('DatabaseService', () => {
       // Even with rollback working, client should be released
       mockClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
-        .mockRejectedValueOnce(new Error('ROLLBACK fail')) // ROLLBACK
+        .mockRejectedValueOnce(new Error('ROLLBACK fail')); // ROLLBACK
 
       // The ROLLBACK error propagates since fn already threw
       await expect(db.withTransaction(fn)).rejects.toThrow();
@@ -171,9 +169,7 @@ describe('DatabaseService', () => {
     });
 
     it('should throw if not initialized', async () => {
-      await expect(db.withTransaction(() => {})).rejects.toThrow(
-        'DatabaseService not initialized'
-      );
+      await expect(db.withTransaction(() => {})).rejects.toThrow('DatabaseService not initialized');
     });
   });
 

@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const { SessionRepository } = require('../session.repository');
 
 describe('SessionRepository', () => {
@@ -101,9 +98,7 @@ describe('SessionRepository', () => {
       expect(sql).toContain('maintenance_minutes = $5');
       expect(sql).toContain('out_of_work_minutes = $6');
       expect(sql).toContain('updated_at = NOW()');
-      expect(params).toEqual([
-        '2026-02-20T16:00:00Z', 100, 10, 420, 30, 30, 'sess-001',
-      ]);
+      expect(params).toEqual(['2026-02-20T16:00:00Z', 100, 10, 420, 30, 30, 'sess-001']);
     });
 
     it('should return null when session not found', async () => {
@@ -213,10 +208,7 @@ describe('SessionRepository', () => {
     it('should accept ISO date strings for TIMESTAMPTZ comparison', async () => {
       mockDb.query.mockResolvedValue({ rows: [] });
 
-      await repo.findByDateRange(
-        '2026-02-20T00:00:00Z',
-        '2026-02-21T00:00:00Z'
-      );
+      await repo.findByDateRange('2026-02-20T00:00:00Z', '2026-02-21T00:00:00Z');
 
       const [, params] = mockDb.query.mock.calls[0];
       expect(params[0]).toBe('2026-02-20T00:00:00Z');

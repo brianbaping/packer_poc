@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach, afterEach } = require('vitest');
-
 describe('tracing', () => {
   let originalEndpoint;
 

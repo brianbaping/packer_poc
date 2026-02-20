@@ -36,23 +36,20 @@ export function useToast() {
 
   const success = useCallback(
     (message, duration) => addToast(message, 'success', duration),
-    [addToast],
+    [addToast]
   );
 
   const error = useCallback(
     (message, duration) => addToast(message, 'error', duration),
-    [addToast],
+    [addToast]
   );
 
   const warning = useCallback(
     (message, duration) => addToast(message, 'warning', duration),
-    [addToast],
+    [addToast]
   );
 
-  const info = useCallback(
-    (message, duration) => addToast(message, 'info', duration),
-    [addToast],
-  );
+  const info = useCallback((message, duration) => addToast(message, 'info', duration), [addToast]);
 
   return {
     toasts,

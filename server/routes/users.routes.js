@@ -31,7 +31,10 @@ const updateUserSchema = z.object({
   password: z.string().min(6).optional(),
   displayName: z.string().min(1).optional(),
   workstationId: z.string().optional(),
-  roles: z.array(z.enum(['packer', 'supervisor', 'admin'])).min(1).optional(),
+  roles: z
+    .array(z.enum(['packer', 'supervisor', 'admin']))
+    .min(1)
+    .optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -55,13 +58,17 @@ function createUserRoutes({ userRepo, auditService, authenticate, userCreationLi
     try {
       const { role, isActive } = req.query;
       const filters = {};
-      if (role) filters.role = role;
-      if (isActive !== undefined) filters.isActive = isActive === 'true';
+      if (role) {
+        filters.role = role;
+      }
+      if (isActive !== undefined) {
+        filters.isActive = isActive === 'true';
+      }
 
       const users = await userRepo.findAll(filters);
 
       // Strip password_hash from response
-      const sanitized = users.map(({ password_hash, ...rest }) => rest);
+      const sanitized = users.map(({ password_hash: _password_hash, ...rest }) => rest);
       res.json(sanitized);
     } catch (err) {
       next(err);
@@ -70,7 +77,9 @@ function createUserRoutes({ userRepo, auditService, authenticate, userCreationLi
 
   // POST /api/users - admin only
   const createMiddleware = [authorize('admin')];
-  if (userCreationLimiter) createMiddleware.push(userCreationLimiter);
+  if (userCreationLimiter) {
+    createMiddleware.push(userCreationLimiter);
+  }
   createMiddleware.push(validateBody(createUserSchema));
 
   router.post('/', ...createMiddleware, async (req, res, next) => {
@@ -95,7 +104,7 @@ function createUserRoutes({ userRepo, auditService, authenticate, userCreationLi
         details: { createdUser: username, roles },
       });
 
-      const { password_hash, ...sanitized } = user;
+      const { password_hash: _password_hash, ...sanitized } = user;
       res.status(201).json(sanitized);
     } catch (err) {
       if (err.code === '23505') {
@@ -107,35 +116,40 @@ function createUserRoutes({ userRepo, auditService, authenticate, userCreationLi
   });
 
   // PUT /api/users/:userId - admin only
-  router.put('/:userId', authorize('admin'), validateBody(updateUserSchema), async (req, res, next) => {
-    try {
-      const { userId } = req.params;
-      const updates = { ...req.body };
+  router.put(
+    '/:userId',
+    authorize('admin'),
+    validateBody(updateUserSchema),
+    async (req, res, next) => {
+      try {
+        const { userId } = req.params;
+        const updates = { ...req.body };
 
-      if (updates.password) {
-        updates.passwordHash = await bcrypt.hash(updates.password, BCRYPT_COST);
-        delete updates.password;
+        if (updates.password) {
+          updates.passwordHash = await bcrypt.hash(updates.password, BCRYPT_COST);
+          delete updates.password;
+        }
+
+        const user = await userRepo.update(userId, updates);
+        if (!user) {
+          return res.status(404).json({ error: 'Not Found', message: 'User not found' });
+        }
+
+        auditService.log({
+          eventType: AUDIT_EVENT_TYPES.USER_UPDATED,
+          userId,
+          username: req.user.username,
+          ipAddress: req.ip,
+          details: { updatedFields: Object.keys(req.body) },
+        });
+
+        const { password_hash: _password_hash, ...sanitized } = user;
+        res.json(sanitized);
+      } catch (err) {
+        next(err);
       }
-
-      const user = await userRepo.update(userId, updates);
-      if (!user) {
-        return res.status(404).json({ error: 'Not Found', message: 'User not found' });
-      }
-
-      auditService.log({
-        eventType: AUDIT_EVENT_TYPES.USER_UPDATED,
-        userId,
-        username: req.user.username,
-        ipAddress: req.ip,
-        details: { updatedFields: Object.keys(req.body) },
-      });
-
-      const { password_hash, ...sanitized } = user;
-      res.json(sanitized);
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // DELETE /api/users/:userId - admin only
   router.delete('/:userId', authorize('admin'), async (req, res, next) => {

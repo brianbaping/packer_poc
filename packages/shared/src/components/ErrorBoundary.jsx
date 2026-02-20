@@ -9,10 +9,19 @@ export class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null };
+    this._isResetting = false;
   }
 
   static getDerivedStateFromError(error) {
     return { hasError: true, error };
+  }
+
+  componentDidUpdate() {
+    // Clear the resetting flag after the reset render completes.
+    // This allows the next render to display children normally.
+    if (this._isResetting) {
+      this._isResetting = false;
+    }
   }
 
   componentDidCatch(error, errorInfo) {
@@ -26,6 +35,7 @@ export class ErrorBoundary extends React.Component {
   }
 
   handleReset = () => {
+    this._isResetting = true;
     this.setState({ hasError: false, error: null });
   };
 
@@ -68,6 +78,12 @@ export class ErrorBoundary extends React.Component {
           </button>
         </div>
       );
+    }
+
+    // During a reset, render null to avoid re-throwing from stale children.
+    // The next render (e.g. from rerender with updated props) will render children normally.
+    if (this._isResetting) {
+      return null;
     }
 
     return this.props.children;

@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
-
 vi.mock('../../observability/logger', () => ({
   createChildLogger: () => ({
     info: vi.fn(),
@@ -55,7 +51,9 @@ describe('Socket Handlers', () => {
     // Mock IO
     mockIo = {
       on: vi.fn((event, handler) => {
-        if (event === 'connection') connectionHandler = handler;
+        if (event === 'connection') {
+          connectionHandler = handler;
+        }
       }),
       to: vi.fn().mockReturnThis(),
       emit: vi.fn(),
@@ -115,7 +113,10 @@ describe('Socket Handlers', () => {
       });
 
       const handler = getHandler('register-station');
-      await handler({ stationId: 'ST-01', username: 'testuser', displayName: 'Test' }, mockCallback);
+      await handler(
+        { stationId: 'ST-01', username: 'testuser', displayName: 'Test' },
+        mockCallback
+      );
 
       expect(mockCallback).toHaveBeenCalledWith(
         expect.objectContaining({ error: expect.stringContaining('already registered') })
@@ -125,7 +126,10 @@ describe('Socket Handlers', () => {
 
     it('creates session and sets station state on valid data', async () => {
       const handler = getHandler('register-station');
-      await handler({ stationId: 'ST-01', username: 'testuser', displayName: 'Test' }, mockCallback);
+      await handler(
+        { stationId: 'ST-01', username: 'testuser', displayName: 'Test' },
+        mockCallback
+      );
 
       expect(mockSessionService.startSession).toHaveBeenCalledWith(
         expect.objectContaining({ stationId: 'ST-01', packerUsername: 'testuser' })
@@ -149,7 +153,13 @@ describe('Socket Handlers', () => {
       const handler = getHandler('station-status');
       mockSocket.sessionId = 'session-1';
       await handler(
-        { stationId: 'ST-01', status: 'active', itemsPacked: 15, boxesPacked: 3, itemsPerMinute: 1.5 },
+        {
+          stationId: 'ST-01',
+          status: 'active',
+          itemsPacked: 15,
+          boxesPacked: 3,
+          itemsPerMinute: 1.5,
+        },
         mockCallback
       );
 
@@ -161,7 +171,9 @@ describe('Socket Handlers', () => {
   describe('supervisor-message', () => {
     it('from a packer-role socket emits authorization error when auth check fails', async () => {
       mockCreateEventAuth.mockReturnValue((_socket, _data, cb) => {
-        if (typeof cb === 'function') cb({ error: 'Requires one of roles: supervisor, admin' });
+        if (typeof cb === 'function') {
+          cb({ error: 'Requires one of roles: supervisor, admin' });
+        }
         return false;
       });
 
@@ -197,7 +209,10 @@ describe('Socket Handlers', () => {
     it('calls SessionService.closeSession and broadcasts updated state', async () => {
       // First register the station
       const registerHandler = getHandler('register-station');
-      await registerHandler({ stationId: 'ST-01', username: 'testuser', displayName: 'Test' }, vi.fn());
+      await registerHandler(
+        { stationId: 'ST-01', username: 'testuser', displayName: 'Test' },
+        vi.fn()
+      );
 
       const disconnectHandler = getHandler('disconnect');
       await disconnectHandler();
@@ -221,9 +236,7 @@ describe('Socket Handlers', () => {
       expect(mockCallback).toHaveBeenCalledWith(
         expect.objectContaining({
           success: true,
-          stations: expect.arrayContaining([
-            expect.objectContaining({ stationId: 'ST-01' }),
-          ]),
+          stations: expect.arrayContaining([expect.objectContaining({ stationId: 'ST-01' })]),
         })
       );
     });

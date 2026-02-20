@@ -27,8 +27,12 @@ describe('Integration: Error Reporting', () => {
   }, 30000);
 
   afterAll(async () => {
-    if (testApp) await testApp.close();
-    if (pool) await pool.end();
+    if (testApp) {
+      await testApp.close();
+    }
+    if (pool) {
+      await pool.end();
+    }
   });
 
   it('should accept an error report and persist it to the database', async () => {
@@ -38,7 +42,8 @@ describe('Integration: Error Reporting', () => {
       stationId: 'WS-ERR-001',
       username: 'packer1',
       errorMessage: 'Unhandled TypeError: Cannot read properties of undefined',
-      stackTrace: 'TypeError: Cannot read properties of undefined\n  at ScanInterface.handleScan (scan.js:42)',
+      stackTrace:
+        'TypeError: Cannot read properties of undefined\n  at ScanInterface.handleScan (scan.js:42)',
       component: 'ScanInterface',
       context: {
         browser: 'Chrome 120',
@@ -47,10 +52,7 @@ describe('Integration: Error Reporting', () => {
       },
     };
 
-    const res = await request
-      .post('/report-issue')
-      .send(errorPayload)
-      .expect(201);
+    const res = await request.post('/report-issue').send(errorPayload).expect(201);
 
     // Response should confirm creation
     expect(res.body).toBeDefined();
@@ -92,7 +94,7 @@ describe('Integration: Error Reporting', () => {
   it('should accept a minimal error report (only errorMessage)', async () => {
     const { request } = testApp;
 
-    const res = await request
+    const _res = await request
       .post('/report-issue')
       .send({
         errorMessage: 'Minimal error report for testing',
@@ -127,10 +129,7 @@ describe('Integration: Error Reporting', () => {
   it('should return 400 when body is empty', async () => {
     const { request } = testApp;
 
-    await request
-      .post('/report-issue')
-      .send({})
-      .expect(400);
+    await request.post('/report-issue').send({}).expect(400);
   });
 
   it('should handle context as JSONB correctly', async () => {
@@ -143,7 +142,7 @@ describe('Integration: Error Reporting', () => {
       nested: { deep: { value: 42 } },
     };
 
-    const res = await request
+    const _res = await request
       .post('/report-issue')
       .send({
         errorMessage: 'Error with complex context',

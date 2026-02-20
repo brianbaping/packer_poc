@@ -1,11 +1,12 @@
 /**
  * CurrentBoxTable — Displays items in the current (open) box.
  */
-import React from 'react';
 
 export default function CurrentBoxTable({ items, onRemoveItem }) {
   if (!items || items.length === 0) {
-    return <p style={{ color: '#718096', fontSize: 13 }}>Current box is empty. Scan items to add.</p>;
+    return (
+      <p style={{ color: '#718096', fontSize: 13 }}>Current box is empty. Scan items to add.</p>
+    );
   }
 
   return (
@@ -45,5 +46,10 @@ export default function CurrentBoxTable({ items, onRemoveItem }) {
   );
 }
 
-const thStyle = { textAlign: 'left', padding: '8px 12px', borderBottom: '2px solid #cbd5e0', fontSize: 13 };
+const thStyle = {
+  textAlign: 'left',
+  padding: '8px 12px',
+  borderBottom: '2px solid #cbd5e0',
+  fontSize: 13,
+};
 const tdStyle = { padding: '6px 12px', fontSize: 13 };

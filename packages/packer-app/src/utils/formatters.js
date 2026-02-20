@@ -2,7 +2,12 @@
  * Packer-specific formatters. Re-exports shared formatters
  * and adds any packer-app specific formatting.
  */
-export { formatDateTime, formatDuration, formatItemsPerMinute, formatStatus } from '@packing/shared';
+export {
+  formatDateTime,
+  formatDuration,
+  formatItemsPerMinute,
+  formatStatus,
+} from '@packing/shared';
 
 /**
  * Format a picklist item's remaining count.

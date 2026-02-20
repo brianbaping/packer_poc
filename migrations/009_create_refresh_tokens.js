@@ -39,11 +39,9 @@ exports.up = (pgm) => {
     }
   );
 
-  pgm.createIndex(
-    { schema: 'packer', name: 'refresh_tokens' },
-    ['user_id', 'expires_at'],
-    { name: 'idx_refresh_tokens_user_expires' }
-  );
+  pgm.createIndex({ schema: 'packer', name: 'refresh_tokens' }, ['user_id', 'expires_at'], {
+    name: 'idx_refresh_tokens_user_expires',
+  });
 };
 
 exports.down = (pgm) => {

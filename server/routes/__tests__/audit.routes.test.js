@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const express = require('express');
 const request = require('supertest');
 const createAuditRoutes = require('../audit.routes');

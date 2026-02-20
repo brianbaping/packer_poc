@@ -1,7 +1,7 @@
 /**
  * HelpModal — Lazy-loaded modal for submitting help requests.
  */
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export default function HelpModal({ onSubmit, onClose }) {
   const [message, setMessage] = useState('');
@@ -44,11 +44,30 @@ export default function HelpModal({ onSubmit, onClose }) {
 }
 
 const overlayStyle = {
-  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-  backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000,
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  backgroundColor: 'rgba(0,0,0,0.5)',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  zIndex: 1000,
 };
 const modalStyle = {
-  backgroundColor: 'white', padding: 24, borderRadius: 8, width: 400, maxWidth: '90vw',
+  backgroundColor: 'white',
+  padding: 24,
+  borderRadius: 8,
+  width: 400,
+  maxWidth: '90vw',
 };
 const cancelBtnStyle = { padding: '8px 16px', cursor: 'pointer' };
-const submitBtnStyle = { padding: '8px 16px', backgroundColor: '#e53e3e', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' };
+const submitBtnStyle = {
+  padding: '8px 16px',
+  backgroundColor: '#e53e3e',
+  color: 'white',
+  border: 'none',
+  borderRadius: 4,
+  cursor: 'pointer',
+};

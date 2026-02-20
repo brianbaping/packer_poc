@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const { createAuthenticate, authorize } = require('../auth.middleware');
 
 describe('Auth Middleware', () => {
@@ -32,9 +29,7 @@ describe('Auth Middleware', () => {
       await authenticate(mockReq, mockRes, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith(
-        expect.objectContaining({ error: 'Unauthorized' })
-      );
+      expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Unauthorized' }));
       expect(mockNext).not.toHaveBeenCalled();
     });
 
@@ -95,9 +90,7 @@ describe('Auth Middleware', () => {
       middleware(mockReq, mockRes, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(403);
-      expect(mockRes.json).toHaveBeenCalledWith(
-        expect.objectContaining({ error: 'Forbidden' })
-      );
+      expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Forbidden' }));
     });
 
     it('calls next() when user has one of the required roles', () => {

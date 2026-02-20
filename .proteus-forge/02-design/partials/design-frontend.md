@@ -125,11 +125,13 @@ packages/
 The packer app follows a **flat composition** pattern where the root `App.jsx` orchestrates all state through custom hooks and renders the main layout plus modals.
 
 **Root Component (`App.jsx`)**:
+
 - Receives all state from four custom hooks: `usePackerSession`, `usePicklistManagement`, `useBoxManagement`, `useItemScanning`
 - Delegates event handling to `createHandlers` factory (from `utils/handlers.js`)
 - Renders three layout zones: Sidebar (scan inputs + order details + actions), Main Content (three tables), and Modal overlay layer
 
 **Production improvements**:
+
 - Wrap `App` inside `<NotificationProvider>` and `<WebSocketProvider>` in `main.jsx` to remove toast prop drilling
 - Add `<ErrorBoundary>` around the entire app with a fallback UI that offers session recovery
 - Extract computed values (totalItemsCount, itemsPackedCount, itemsRemainingCount) into a `useMemo` to prevent recalculation on every render
@@ -137,6 +139,7 @@ The packer app follows a **flat composition** pattern where the root `App.jsx` o
 - Add `aria-live` region for toast container so screen readers announce notifications
 
 **Component Hierarchy**:
+
 ```
 <ErrorBoundary>
   <NotificationProvider>
@@ -170,11 +173,13 @@ The packer app follows a **flat composition** pattern where the root `App.jsx` o
 The supervisor app follows the same flat composition pattern but with a simpler structure focused on real-time monitoring.
 
 **Root Component (`App.jsx`)**:
+
 - Uses five custom hooks: `useSupervisorSession`, `useStationMonitoring`, `useSupervisorSettings`, `useUserManagement`, `useStaffingCalculator`
 - Renders login screen or dashboard based on auth state
 - Dashboard shows a grid of `StationCard` components updated in real-time via WebSocket
 
 **Production improvements**:
+
 - Replace the manual DOM toast (`utils/toast.js` creates/removes DOM elements directly) with the shared `useToast` hook from `@packing/shared/hooks` wrapped in a `NotificationProvider`
 - Add `<ErrorBoundary>` wrapping the dashboard to prevent a single station card error from crashing the entire view
 - Memoize `StationCard` with `React.memo` since station data updates arrive frequently but only change individual stations
@@ -182,6 +187,7 @@ The supervisor app follows the same flat composition pattern but with a simpler 
 - Add `aria-live="polite"` to the stations grid for accessibility
 
 **Component Hierarchy**:
+
 ```
 <ErrorBoundary>
   <NotificationProvider>
@@ -216,18 +222,21 @@ The supervisor app follows the same flat composition pattern but with a simpler 
 Production uses three shared React contexts:
 
 **AuthContext** (exists in POC, enhanced):
+
 - Stores: `isLoggedIn`, `username`, `userId`, `roles`, `accessToken`
 - Methods: `login(credentials)`, `logout()`, `refreshToken()`
 - Enhancement: Add `roles` field to support role-based rendering, add `refreshToken()` for Azure AD token renewal
 - Both apps consume this instead of managing their own auth state in separate hooks
 
 **WebSocketContext** (new):
+
 - Stores: `socket` (Socket.IO instance), `isConnected`, `connectionError`
 - Methods: `emit(event, data)`, `on(event, handler)`, `off(event, handler)`
 - Rationale: The POC creates separate socket instances in `usePackerSession` and `useStationMonitoring`. A single context provider ensures one connection per app instance, proper cleanup on unmount, and shared connection status
 - The provider accepts `autoConnect` and `role` props to configure behavior per app
 
 **NotificationContext** (new):
+
 - Stores: `toasts[]` (notification queue)
 - Methods: `showToast(message, type, duration)`, `hideToast(id)`, `clearAll()`
 - Rationale: The POC passes `showToast` through 4+ levels of props and handler factories. Context eliminates this drilling
@@ -238,28 +247,29 @@ Each major domain concern is encapsulated in a custom hook. The hook receives de
 
 **Packer App Hooks**:
 
-| Hook | Responsibility | State Shape |
-|------|---------------|-------------|
-| `usePackerSession` | Login/logout, WebSocket registration, status emission, messages | `{ isLoggedIn, username, userId, computerName, accessToken, isOutOfWork, isMaintenance, sessionCounters, packerMessages }` |
-| `usePicklistManagement` | Load/clear picklists, item list management | `{ items, currentPicklist, companyName, deliveryNumber, shipDate, shippingMethod, customerNumber }` |
-| `useBoxManagement` | Current box items, close box flow, unbox, packaging modals | `{ currentBox, boxes, closingBox, packagingPartNumber, modalStates }` |
-| `useItemScanning` | Barcode scan, item matching, quantity prompts | `{ itemScanInput, showQuantityPrompt, quantityPromptItem, showItemNotFoundModal }` |
+| Hook                    | Responsibility                                                  | State Shape                                                                                                                |
+| ----------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `usePackerSession`      | Login/logout, WebSocket registration, status emission, messages | `{ isLoggedIn, username, userId, computerName, accessToken, isOutOfWork, isMaintenance, sessionCounters, packerMessages }` |
+| `usePicklistManagement` | Load/clear picklists, item list management                      | `{ items, currentPicklist, companyName, deliveryNumber, shipDate, shippingMethod, customerNumber }`                        |
+| `useBoxManagement`      | Current box items, close box flow, unbox, packaging modals      | `{ currentBox, boxes, closingBox, packagingPartNumber, modalStates }`                                                      |
+| `useItemScanning`       | Barcode scan, item matching, quantity prompts                   | `{ itemScanInput, showQuantityPrompt, quantityPromptItem, showItemNotFoundModal }`                                         |
 
 **Supervisor App Hooks**:
 
-| Hook | Responsibility | State Shape |
-|------|---------------|-------------|
-| `useSupervisorSession` | Login/logout, user list fetch, token init | `{ isLoggedIn, username, userId, supervisorUsers, accessToken }` |
-| `useStationMonitoring` | WebSocket connection, station data, help requests, messaging | `{ sessions, helpRequests, socketRef }` |
-| `useSupervisorSettings` | Settings CRUD, countdown timer, rate target | `{ hideOfflineSessions, rateTarget, cutoffTime, timeRemaining }` |
-| `useUserManagement` | User CRUD for admin panel | `{ users, showUserForm, userFormData }` |
-| `useStaffingCalculator` | Capacity planning calculations | `{ dailyItems, workHours, defaultRate, staffingResults }` |
+| Hook                    | Responsibility                                               | State Shape                                                      |
+| ----------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `useSupervisorSession`  | Login/logout, user list fetch, token init                    | `{ isLoggedIn, username, userId, supervisorUsers, accessToken }` |
+| `useStationMonitoring`  | WebSocket connection, station data, help requests, messaging | `{ sessions, helpRequests, socketRef }`                          |
+| `useSupervisorSettings` | Settings CRUD, countdown timer, rate target                  | `{ hideOfflineSessions, rateTarget, cutoffTime, timeRemaining }` |
+| `useUserManagement`     | User CRUD for admin panel                                    | `{ users, showUserForm, userFormData }`                          |
+| `useStaffingCalculator` | Capacity planning calculations                               | `{ dailyItems, workHours, defaultRate, staffingResults }`        |
 
 **Production Hook Improvements**:
 
 1. **Reduce dependency injection verbosity**: The POC passes 10-15 properties to each hook via a `dependencies` object. Production should use context consumption inside hooks (e.g., `useContext(WebSocketContext)` inside `usePackerSession` instead of receiving `socket` via props).
 
 2. **Add `useReducer` for complex state**: `useBoxManagement` manages 10+ pieces of related state (currentBox, boxes, closingBox, showPackagingModal, packagingPartNumber, showScheduleWarningModal, incompleteSchedules, selectedBox, showViewContentsModal, nextBoxId, nextInnerBoxSuffix). Production should use `useReducer` with typed actions:
+
    ```
    Actions: ADD_ITEM_TO_BOX, REMOVE_ITEM_FROM_BOX, CLOSE_BOX_START,
             CLOSE_BOX_SUCCESS, CLOSE_BOX_FAILURE, SHOW_PACKAGING_MODAL,
@@ -298,20 +308,24 @@ Each major domain concern is encapsulated in a custom hook. The hook receives de
 The POC `loggedFetch` function wraps `fetch()` with timing, optional logging to the activity-logs endpoint, and basic error propagation. Production enhancements:
 
 **Retry with exponential backoff**:
+
 - Retry on 5xx and network errors, up to 3 attempts
 - Exponential backoff: 1s, 2s, 4s
 - Do not retry on 4xx (client errors) or POST requests that may not be idempotent (except explicitly marked safe ones)
 
 **Request/Response interceptors**:
+
 - Before-request interceptor: Inject `Authorization` header from `AuthContext`, inject `Ocp-Apim-Subscription-Key` when configured
 - After-response interceptor: On 401, attempt token refresh via `getAccessToken()`, then retry once
 - Error interceptor: On network failure, check navigator.onLine and show appropriate toast
 
 **Request timeout**:
+
 - Add AbortController with configurable timeout (default 30s, configurable per request)
 - Critical operations like close-box get longer timeouts (60s)
 
 **Centralized endpoint definitions** (`endpoints.js`):
+
 ```
 PICKLIST_DETAILS: (params) => `/api/services/packing/v1/picklist-details?${params}`
 CLOSE_BOX: '/api/services/packing/v1/close-box'
@@ -344,16 +358,16 @@ The POC fetches Azure AD tokens via `/api/azure-token` (a backend proxy that hid
 
 All API errors are classified into user-facing categories:
 
-| HTTP Status | Category | User Message | Action |
-|-------------|----------|--------------|--------|
-| 400 | Validation | "Invalid request: {detail}" | Show toast, no retry |
-| 401 | Auth | "Session expired, reconnecting..." | Auto-refresh token, retry once |
-| 403 | Permission | "You don't have permission for this action" | Show toast |
-| 404 | Not Found | "{Entity} not found" | Show toast |
-| 409 | Conflict | "This action conflicts with another operation" | Show toast |
-| 429 | Rate Limit | "Too many requests, please wait" | Show toast, auto-retry after Retry-After header |
-| 5xx | Server | "Server error, retrying..." | Auto-retry with backoff |
-| Network | Network | "Connection lost. Check network." | Show persistent banner |
+| HTTP Status | Category   | User Message                                   | Action                                          |
+| ----------- | ---------- | ---------------------------------------------- | ----------------------------------------------- |
+| 400         | Validation | "Invalid request: {detail}"                    | Show toast, no retry                            |
+| 401         | Auth       | "Session expired, reconnecting..."             | Auto-refresh token, retry once                  |
+| 403         | Permission | "You don't have permission for this action"    | Show toast                                      |
+| 404         | Not Found  | "{Entity} not found"                           | Show toast                                      |
+| 409         | Conflict   | "This action conflicts with another operation" | Show toast                                      |
+| 429         | Rate Limit | "Too many requests, please wait"               | Show toast, auto-retry after Retry-After header |
+| 5xx         | Server     | "Server error, retrying..."                    | Auto-retry with backoff                         |
+| Network     | Network    | "Connection lost. Check network."              | Show persistent banner                          |
 
 ---
 
@@ -362,6 +376,7 @@ All API errors are classified into user-facing categories:
 ### 5.1 Connection Management
 
 The POC has two different WebSocket patterns:
+
 - **Packer app**: Uses `useWebSocket` hook (from shared) which creates a Socket.IO client with auto-reconnect
 - **Supervisor app**: Uses `createSocketConnection` factory (from shared) which creates a raw Socket.IO client with manual event binding
 
@@ -495,6 +510,7 @@ Each app wraps its root in an `ErrorBoundary` component:
 ```
 
 The `ErrorFallbackScreen` shows:
+
 - Error summary (sanitized, no stack traces in production)
 - "Reload Application" button
 - "Report Issue" link (sends error to backend)
@@ -502,6 +518,7 @@ The `ErrorFallbackScreen` shows:
 ### 7.2 Component-Level Error Boundaries
 
 Critical sections get their own boundaries:
+
 - **Packer tables**: Each of `ItemsToPackTable`, `CurrentBoxTable`, `PackedBoxesTable` wrapped individually so a rendering error in one table does not crash the others
 - **Supervisor station grid**: The `Dashboard` component wraps each `StationCard` in an error boundary so a malformed station data payload does not take down the entire dashboard
 - **Modals**: Each lazily-loaded modal wrapped in Suspense + ErrorBoundary
@@ -511,6 +528,7 @@ Critical sections get their own boundaries:
 The POC's `/api/report-issue` endpoint only logs errors to console. Production addresses this:
 
 **Frontend side**:
+
 - `error-reporter.js` in shared package sends structured error reports:
   ```
   {
@@ -527,6 +545,7 @@ The POC's `/api/report-issue` endpoint only logs errors to console. Production a
 - Network errors during reporting are silently dropped (no recursive error reporting)
 
 **Backend coordination needed**:
+
 - Coordinate with `design-backend` to create an `ErrorReports` database table
 - The `/api/report-issue` endpoint should persist to the database instead of just logging to console
 - Add a retrieval endpoint for supervisors to view recent errors
@@ -539,9 +558,9 @@ The POC's `/api/report-issue` endpoint only logs errors to console. Production a
 
 ```js
 // vite.config.js
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import path from 'path'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
@@ -551,19 +570,19 @@ export default defineConfig({
   define: {
     __COMPUTER_NAME__: JSON.stringify(process.env.COMPUTERNAME || 'Unknown'),
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '0.0.0'),
-    __BUILD_TIME__: JSON.stringify(new Date().toISOString())
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,       // Enable source maps for production error reporting
+    sourcemap: true, // Enable source maps for production error reporting
     rollupOptions: {
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom'],
-          socketio: ['socket.io-client']
-        }
-      }
-    }
+          socketio: ['socket.io-client'],
+        },
+      },
+    },
   },
   test: {
     globals: true,
@@ -571,10 +590,10 @@ export default defineConfig({
     setupFiles: './vitest.setup.js',
     coverage: {
       reporter: ['text', 'lcov'],
-      exclude: ['node_modules/', 'vitest.setup.js']
-    }
-  }
-})
+      exclude: ['node_modules/', 'vitest.setup.js'],
+    },
+  },
+});
 ```
 
 ### 8.2 Supervisor App Vite Config
@@ -582,7 +601,7 @@ export default defineConfig({
 ```js
 export default defineConfig({
   plugins: [react()],
-  base: '/supervisor/',    // Deployed under /supervisor/ path
+  base: '/supervisor/', // Deployed under /supervisor/ path
   envDir: path.resolve(__dirname, '../../'),
   server: { port: 5174 },
   build: {
@@ -593,17 +612,18 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom'],
           socketio: ['socket.io-client'],
-          charts: ['recharts']
-        }
-      }
-    }
-  }
-})
+          charts: ['recharts'],
+        },
+      },
+    },
+  },
+});
 ```
 
 ### 8.3 Build Pipeline
 
 The Docker multi-stage build:
+
 1. Stage 1 (builder): `npm ci` then `npm run build:packer` and `npm run build:supervisor`
 2. Packer app builds to `/app/packages/packer-app/dist/` (served at `/`)
 3. Supervisor app builds to `/app/packages/supervisor-app/dist/` (served at `/supervisor/`)
@@ -612,6 +632,7 @@ The Docker multi-stage build:
 ### 8.4 Environment Variables
 
 Frontend apps consume these via `import.meta.env`:
+
 ```
 VITE_API_BASE_URL          # Backend API base URL (empty string for same-origin)
 VITE_AZURE_SUBSCRIPTION_KEY # Azure API Management subscription key (optional)
@@ -626,21 +647,25 @@ VITE_APP_VERSION           # Injected at build time
 The warehouse environment has specific accessibility needs: bright lighting, potential glove usage (larger touch targets), noisy environments (visual feedback over audio), and rapid task switching.
 
 ### 9.1 Touch Target Sizing
+
 - All interactive elements (buttons, links, inputs) have minimum 44x44px touch targets per WCAG 2.1
 - The POC sidebar buttons are already reasonably sized; production ensures consistent minimum sizing
 - Scanner input fields get extra-large touch targets (full sidebar width, 48px height)
 
 ### 9.2 Color and Contrast
+
 - Status colors (active green, maintenance yellow, needs-help red) meet WCAG AA contrast ratios
 - Performance color coding in StationCard (red/blue/green backgrounds) must use text that contrasts against those backgrounds -- the POC uses dark text on light tinted backgrounds which is acceptable
 - Do not rely solely on color to convey status; include text labels (the POC already does this with status badge text)
 
 ### 9.3 Keyboard Navigation
+
 - All modals trap focus and support Escape to close
 - Tab order follows visual layout (sidebar then main content)
 - Scanner inputs receive focus automatically based on application state (picklist loaded or not)
 
 ### 9.4 Screen Reader Support
+
 - Toast container uses `aria-live="assertive"` for error toasts, `aria-live="polite"` for info/success
 - Status changes emit `aria-live` announcements
 - Tables use proper `<table>`, `<thead>`, `<tbody>`, `<th scope>` markup (the POC already does this)
@@ -648,6 +673,7 @@ The warehouse environment has specific accessibility needs: bright lighting, pot
 - Loading overlay uses `role="status"` with `aria-busy="true"`
 
 ### 9.5 Responsive Design
+
 - Packer app: Optimized for fixed workstation monitors (typically 1920x1080 or tablet-sized)
 - Sidebar is fixed-width left panel; main content fills remaining space
 - Tables use horizontal scroll on narrow viewports rather than reflowing
@@ -659,16 +685,19 @@ The warehouse environment has specific accessibility needs: bright lighting, pot
 ## 10. Cross-Domain Coordination Requirements
 
 ### With design-backend
+
 - **Error persistence**: The `/api/report-issue` endpoint must be updated to persist error reports to a new `ErrorReports` table instead of just console.log. Frontend will send structured payloads as defined in Section 7.3.
 - **REST API contracts**: Frontend consumes these backend endpoints and assumes the response shapes documented in the POC. Any changes to response formats must be coordinated.
 - **WebSocket event schemas**: The event contracts in Section 5.2 must match the server-side socket-handlers.js implementation. Both sides should import event name constants from the shared package.
 
 ### With design-security
+
 - **Token storage**: Access tokens stored in memory only (not localStorage). The `AuthContext` holds the current token.
 - **CORS**: Production CORS must restrict origins to the known frontend domains (not `*` as in POC).
 - **Login flow**: Current POC uses username-only login (no password). Coordinate on whether production adds proper authentication or maintains the existing pattern with rate limiting.
 
 ### With design-infrastructure
+
 - **Nginx routing**: Frontend expects nginx to serve packer-app at `/` and supervisor-app at `/supervisor/`, with proxy rules for `/api/*`, `/auth/*`, `/health/*`, and `/socket.io/*` to the Node.js backend.
 - **Static asset caching**: Vite produces content-hashed filenames; nginx should serve with long cache headers (1 year) for hashed assets and no-cache for `index.html`.
 - **Source maps**: Production builds include source maps (not served to clients, but available for error reporting tools).

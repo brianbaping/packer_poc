@@ -1,25 +1,10 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach, afterEach } = require('vitest');
-
-// Mock jsonwebtoken
-vi.mock('jsonwebtoken', () => ({
-  sign: vi.fn().mockReturnValue('mock-signed-jwt'),
-}));
-
-// Mock logger
-vi.mock('../../observability/logger', () => ({
-  createChildLogger: () => ({
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }),
-}));
+import { vi } from 'vitest';
+import jwt from 'jsonwebtoken';
+import FcmTokenService from '../fcm-token.service';
 
 describe('FcmTokenService', () => {
-  let FcmTokenService;
-  let jwt;
   let service;
+  let signSpy;
   const mockConfig = {
     projectId: 'test-project-id',
     privateKey: '-----BEGIN RSA PRIVATE KEY-----\nMOCK\n-----END RSA PRIVATE KEY-----',
@@ -27,22 +12,10 @@ describe('FcmTokenService', () => {
   };
 
   beforeEach(() => {
-    vi.resetModules();
+    vi.clearAllMocks();
 
-    // Re-apply mocks after reset
-    vi.mock('jsonwebtoken', () => ({
-      sign: vi.fn().mockReturnValue('mock-signed-jwt'),
-    }));
-    vi.mock('../../observability/logger', () => ({
-      createChildLogger: () => ({
-        info: vi.fn(),
-        warn: vi.fn(),
-        error: vi.fn(),
-      }),
-    }));
+    signSpy = vi.spyOn(jwt, 'sign').mockReturnValue('mock-signed-jwt');
 
-    FcmTokenService = require('../fcm-token.service');
-    jwt = require('jsonwebtoken');
     service = new FcmTokenService(mockConfig);
 
     // Mock global fetch
@@ -72,7 +45,7 @@ describe('FcmTokenService', () => {
 
   it('JWT signing uses RS256', async () => {
     await service.getAccessToken();
-    expect(jwt.sign).toHaveBeenCalledWith(
+    expect(signSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         iss: mockConfig.clientEmail,
         scope: 'https://www.googleapis.com/auth/firebase.messaging',

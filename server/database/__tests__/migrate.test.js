@@ -1,6 +1,4 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
+import { vi } from 'vitest';
 
 // Mock node-pg-migrate
 vi.mock('node-pg-migrate', () => ({
@@ -18,16 +16,13 @@ describe('runMigrations', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    vi.resetModules();
+
     const migrateMod = await import('node-pg-migrate');
     mockMigrate = migrateMod.default;
     mockMigrate.mockResolvedValue(undefined);
 
-    // Re-require to get fresh module
-    vi.resetModules();
-    vi.mock('node-pg-migrate', () => ({
-      default: mockMigrate,
-    }));
-    const mod = require('../migrate');
+    const mod = await import('../migrate');
     runMigrations = mod.runMigrations;
   });
 
@@ -62,9 +57,9 @@ describe('runMigrations', () => {
     const error = new Error('Migration failed: syntax error');
     mockMigrate.mockRejectedValueOnce(error);
 
-    await expect(
-      runMigrations('postgresql://localhost/test', mockLogger)
-    ).rejects.toThrow('Migration failed: syntax error');
+    await expect(runMigrations('postgresql://localhost/test', mockLogger)).rejects.toThrow(
+      'Migration failed: syntax error'
+    );
 
     expect(mockLogger.error).toHaveBeenCalledWith(
       expect.objectContaining({ err: error }),
@@ -81,9 +76,9 @@ describe('runMigrations', () => {
 describe('RedisService', () => {
   let RedisService;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
-    const mod = require('../redis');
+    const mod = await import('../redis');
     RedisService = mod.RedisService;
   });
 

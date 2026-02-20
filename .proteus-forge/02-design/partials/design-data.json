@@ -18,7 +18,15 @@
       "description": "Static table name constants and schema metadata. Replaces the POC's runtime SchemaRegistry with dual naming conventions. Single canonical snake_case naming under the 'packer' PostgreSQL schema.",
       "implementsFeatures": ["feat-101", "feat-102"],
       "exposedInterfaces": [],
-      "ownedEntities": ["users", "work_sessions", "activity_snapshots", "status_logs", "api_logs", "activity_logs", "user_settings"],
+      "ownedEntities": [
+        "users",
+        "work_sessions",
+        "activity_snapshots",
+        "status_logs",
+        "api_logs",
+        "activity_logs",
+        "user_settings"
+      ],
       "discipline": "data"
     },
     {
@@ -102,43 +110,69 @@
       "topic": "Schema namespace",
       "choice": "Dedicated 'packer' schema instead of 'public'",
       "rationale": "Namespace isolation prevents table name collisions with other applications sharing the same database. Replaces the POC's PackerApp prefix naming convention.",
-      "alternatives": ["public schema with PackerApp prefix (POC approach)", "Separate database per service"]
+      "alternatives": [
+        "public schema with PackerApp prefix (POC approach)",
+        "Separate database per service"
+      ]
     },
     {
       "topic": "Dual naming convention support",
       "choice": "Eliminate dual naming; use single snake_case convention in 'packer' schema",
       "rationale": "The POC's SchemaRegistry with modern/legacy toggle adds runtime complexity with no production value. One canonical naming convention reduces bugs and simplifies queries.",
-      "alternatives": ["Keep dual naming for backward compatibility", "Use an ORM that handles naming"]
+      "alternatives": [
+        "Keep dual naming for backward compatibility",
+        "Use an ORM that handles naming"
+      ]
     },
     {
       "topic": "High-volume log table strategy",
       "choice": "Declarative range partitioning by month on api_logs and activity_logs",
       "rationale": "Partitioning enables instant retention cleanup via DROP TABLE (no vacuum), efficient time-range queries via partition pruning, and independent maintenance per partition. These are the two highest-volume tables.",
-      "alternatives": ["No partitioning with scheduled DELETE", "TimescaleDB hypertables", "Separate log database"]
+      "alternatives": [
+        "No partitioning with scheduled DELETE",
+        "TimescaleDB hypertables",
+        "Separate log database"
+      ]
     },
     {
       "topic": "Migration framework",
       "choice": "node-pg-migrate",
       "rationale": "Lightweight, SQL-first migration tool that integrates with the pg driver. No ORM overhead. Supports both SQL files and JS migration functions. Simpler than Knex for a project that doesn't need a query builder.",
-      "alternatives": ["Knex migrations", "Prisma Migrate", "Flyway", "Manual SQL scripts (POC approach)"]
+      "alternatives": [
+        "Knex migrations",
+        "Prisma Migrate",
+        "Flyway",
+        "Manual SQL scripts (POC approach)"
+      ]
     },
     {
       "topic": "Query helpers elimination",
       "choice": "Remove QueryHelpers class; all data access through repositories",
       "rationale": "The POC's QueryHelpers duplicates every repository method, creating two parallel data access layers. Production consolidates to repositories only, following single-responsibility principle.",
-      "alternatives": ["Keep QueryHelpers as convenience layer", "Merge QueryHelpers into a base repository class"]
+      "alternatives": [
+        "Keep QueryHelpers as convenience layer",
+        "Merge QueryHelpers into a base repository class"
+      ]
     },
     {
       "topic": "Roles column type",
       "choice": "PostgreSQL VARCHAR(50) array type instead of CSV text",
       "rationale": "Native array type enables proper querying with ANY() operator, array containment checks, and GIN indexing. Eliminates the POC's LIKE '%role%' pattern which can produce false matches.",
-      "alternatives": ["Keep as TEXT with comma separation", "Separate roles junction table", "JSONB array"]
+      "alternatives": [
+        "Keep as TEXT with comma separation",
+        "Separate roles junction table",
+        "JSONB array"
+      ]
     },
     {
       "topic": "Timestamp handling",
       "choice": "TIMESTAMPTZ for all timestamp columns; rename 'timestamp' columns to avoid reserved word",
       "rationale": "TIMESTAMPTZ stores UTC and converts to client timezone automatically, resolving the POC's manual timezone parsing in TimeTrackingService. Renaming avoids the SQL reserved word 'timestamp'.",
-      "alternatives": ["TIMESTAMP WITHOUT TIME ZONE", "Store as ISO 8601 TEXT (POC SQLite approach)", "BIGINT epoch milliseconds"]
+      "alternatives": [
+        "TIMESTAMP WITHOUT TIME ZONE",
+        "Store as ISO 8601 TEXT (POC SQLite approach)",
+        "BIGINT epoch milliseconds"
+      ]
     },
     {
       "topic": "Pagination strategy",
@@ -150,19 +184,31 @@
       "topic": "Data retention policy",
       "choice": "Tiered retention: 30-90 days hot, up to 1 year warm archive, then cold delete",
       "rationale": "The POC has no retention policy (identified as a known issue). Tiered approach balances query performance (smaller hot dataset) with compliance needs (archive before delete). Partition drops are instantaneous.",
-      "alternatives": ["No retention (keep everything)", "Fixed 30-day delete for all tables", "Move to data warehouse after 30 days"]
+      "alternatives": [
+        "No retention (keep everything)",
+        "Fixed 30-day delete for all tables",
+        "Move to data warehouse after 30 days"
+      ]
     },
     {
       "topic": "Caching integration pattern",
       "choice": "Cache-aside with Redis, managed at repository level",
       "rationale": "Repositories check Redis before PostgreSQL, populate cache on miss, and invalidate on writes. This keeps cache logic close to the data layer while the Redis client instance is provided by the backend service.",
-      "alternatives": ["Write-through caching", "Application-level memoization (no Redis)", "PostgreSQL materialized views for reports"]
+      "alternatives": [
+        "Write-through caching",
+        "Application-level memoization (no Redis)",
+        "PostgreSQL materialized views for reports"
+      ]
     },
     {
       "topic": "Foreign key delete behavior",
       "choice": "ON DELETE RESTRICT for users; ON DELETE CASCADE for session child entities",
       "rationale": "Users should never be accidentally deleted (soft-delete via is_active flag). Session child entities (snapshots, status_logs) are meaningless without their parent session, so CASCADE is appropriate.",
-      "alternatives": ["CASCADE everywhere (POC approach)", "RESTRICT everywhere with manual cleanup", "SET NULL on user delete"]
+      "alternatives": [
+        "CASCADE everywhere (POC approach)",
+        "RESTRICT everywhere with manual cleanup",
+        "SET NULL on user delete"
+      ]
     },
     {
       "topic": "JSON column type for payloads",

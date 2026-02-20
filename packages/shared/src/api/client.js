@@ -34,7 +34,9 @@ export function configureAuth(config) {
 
 const module_state = {
   getToken: () => _accessToken,
-  setToken: (t) => { _accessToken = t; },
+  setToken: (t) => {
+    _accessToken = t;
+  },
 };
 
 export function setAccessToken(token) {

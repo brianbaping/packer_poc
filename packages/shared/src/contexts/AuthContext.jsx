@@ -4,7 +4,7 @@
  * Manages accessToken, user object, login/logout, and 401 auto-refresh.
  * Tokens are held in memory (NOT localStorage) per security requirements.
  */
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import * as authApi from '../api/auth.js';
 import { setAccessToken, setRefreshFunction } from '../api/client.js';
 
@@ -42,7 +42,9 @@ export function AuthProvider({ children }) {
       }
     };
     tryRefresh();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [updateToken]);
 
   // Wire up the auto-refresh function for loggedFetch
@@ -57,12 +59,15 @@ export function AuthProvider({ children }) {
     });
   }, [updateToken]);
 
-  const login = useCallback(async (username, password, workstationId) => {
-    const data = await authApi.login(username, password, workstationId);
-    updateToken(data.accessToken);
-    setUser(data.user);
-    return data;
-  }, [updateToken]);
+  const login = useCallback(
+    async (username, password, workstationId) => {
+      const data = await authApi.login(username, password, workstationId);
+      updateToken(data.accessToken);
+      setUser(data.user);
+      return data;
+    },
+    [updateToken]
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -82,7 +87,7 @@ export function AuthProvider({ children }) {
       login,
       logout,
     }),
-    [accessToken, user, loading, login, logout],
+    [accessToken, user, loading, login, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

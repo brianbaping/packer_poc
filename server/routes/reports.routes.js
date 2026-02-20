@@ -112,7 +112,7 @@ function createReportsRoutes({ sessionRepo, userRepo, authenticate }) {
   router.get('/packers', async (_req, res, next) => {
     try {
       const packers = await userRepo.findByRole('packer');
-      const sanitized = packers.map(({ password_hash, ...rest }) => rest);
+      const sanitized = packers.map(({ password_hash: _password_hash, ...rest }) => rest);
       res.json(sanitized);
     } catch (err) {
       next(err);

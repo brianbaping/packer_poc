@@ -144,7 +144,10 @@ class ConfigurationService {
 
         for await (const setting of settings) {
           // Strip "packer:" prefix and map to our key convention
-          const key = setting.key.replace(/^packer:/, '').toUpperCase().replace(/[-.]/g, '_');
+          const key = setting.key
+            .replace(/^packer:/, '')
+            .toUpperCase()
+            .replace(/[-.]/g, '_');
           this._store.set(key, setting.value);
         }
 
@@ -154,10 +157,16 @@ class ConfigurationService {
       } catch (err) {
         if (attempt < maxAttempts) {
           const delay = baseDelayMs * Math.pow(2, attempt - 1);
-          this._log('warn', `Azure App Config attempt ${attempt}/${maxAttempts} failed, retrying in ${delay}ms: ${err.message}`);
+          this._log(
+            'warn',
+            `Azure App Config attempt ${attempt}/${maxAttempts} failed, retrying in ${delay}ms: ${err.message}`
+          );
           await this._sleep(delay);
         } else {
-          this._log('warn', `Azure App Configuration unavailable after ${maxAttempts} attempts — falling back to env vars: ${err.message}`);
+          this._log(
+            'warn',
+            `Azure App Configuration unavailable after ${maxAttempts} attempts — falling back to env vars: ${err.message}`
+          );
         }
       }
     }
@@ -193,10 +202,16 @@ class ConfigurationService {
       } catch (err) {
         if (attempt < maxAttempts) {
           const delay = baseDelayMs * Math.pow(2, attempt - 1);
-          this._log('warn', `Key Vault attempt ${attempt}/${maxAttempts} failed, retrying in ${delay}ms: ${err.message}`);
+          this._log(
+            'warn',
+            `Key Vault attempt ${attempt}/${maxAttempts} failed, retrying in ${delay}ms: ${err.message}`
+          );
           await this._sleep(delay);
         } else {
-          this._log('warn', `Azure Key Vault unavailable after ${maxAttempts} attempts: ${err.message}`);
+          this._log(
+            'warn',
+            `Azure Key Vault unavailable after ${maxAttempts} attempts: ${err.message}`
+          );
         }
       }
     }

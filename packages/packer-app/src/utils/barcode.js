@@ -13,7 +13,7 @@ export function detectBarcodeType(scannedValue) {
     return { type: 'Invalid Input', idType: '', status: 'error' };
   }
 
-  if (/[^a-zA-Z0-9|\-]/.test(scannedValue)) {
+  if (/[^a-zA-Z0-9|-]/.test(scannedValue)) {
     return { type: 'Invalid Format', idType: '', status: 'error' };
   }
 

@@ -3,7 +3,7 @@
  *
  * Sets up the provider tree: ErrorBoundary -> AuthProvider -> WebSocketProvider -> App
  */
-import React from 'react';
+import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { AuthProvider, WebSocketProvider, ErrorBoundary } from '@packing/shared';
 import App from './App.jsx';
@@ -11,7 +11,7 @@ import App from './App.jsx';
 const wsUrl = window.location.origin;
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
+  <StrictMode>
     <ErrorBoundary>
       <AuthProvider>
         <WebSocketProvider url={wsUrl}>
@@ -19,5 +19,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         </WebSocketProvider>
       </AuthProvider>
     </ErrorBoundary>
-  </React.StrictMode>,
+  </StrictMode>
 );

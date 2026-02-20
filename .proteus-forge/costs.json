@@ -35,6 +35,15 @@
       "inputTokens": 10259,
       "outputTokens": 10433,
       "estimatedCost": 0.6961429500000001
+    },
+    "execute": {
+      "timestamp": "2026-02-20T22:03:54.130Z",
+      "teammates": 5,
+      "tier": "claude-opus-4-6",
+      "duration": "32m 50s",
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "estimatedCost": 0
     }
   },
   "totalCost": 1.83112005

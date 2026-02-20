@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
-
 vi.mock('../../observability/logger', () => ({
   createChildLogger: () => ({
     info: vi.fn(),
@@ -98,8 +94,24 @@ describe('StationStateService', () => {
     it('getAll() returns array of all active station state objects', async () => {
       mockRedis.smembers.mockResolvedValue(['ST-01', 'ST-02']);
       mockRedis.hgetall
-        .mockResolvedValueOnce({ stationId: 'ST-01', username: 'alice', itemsPacked: '5', boxesPacked: '1', itemsPerMinute: '1', needsHelp: '0', hasMessage: '0' })
-        .mockResolvedValueOnce({ stationId: 'ST-02', username: 'bob', itemsPacked: '3', boxesPacked: '0', itemsPerMinute: '0.5', needsHelp: '1', hasMessage: '0' });
+        .mockResolvedValueOnce({
+          stationId: 'ST-01',
+          username: 'alice',
+          itemsPacked: '5',
+          boxesPacked: '1',
+          itemsPerMinute: '1',
+          needsHelp: '0',
+          hasMessage: '0',
+        })
+        .mockResolvedValueOnce({
+          stationId: 'ST-02',
+          username: 'bob',
+          itemsPacked: '3',
+          boxesPacked: '0',
+          itemsPerMinute: '0.5',
+          needsHelp: '1',
+          hasMessage: '0',
+        });
 
       const result = await service.getAll();
       expect(result).toHaveLength(2);

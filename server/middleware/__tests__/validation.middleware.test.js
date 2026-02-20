@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi } = require('vitest');
 const { z } = require('zod');
 const { validateBody, validateQuery } = require('../validation.middleware');
 
@@ -26,9 +23,7 @@ describe('Validation Middleware', () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
           error: 'Validation Error',
-          details: expect.arrayContaining([
-            expect.objectContaining({ field: 'name' }),
-          ]),
+          details: expect.arrayContaining([expect.objectContaining({ field: 'name' })]),
         })
       );
       expect(next).not.toHaveBeenCalled();

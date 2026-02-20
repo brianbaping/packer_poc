@@ -1,8 +1,17 @@
 /**
  * AnalyticsModal — Lazy-loaded modal with Recharts for daily/range summaries.
  */
-import React, { useState, useEffect } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useState, useEffect } from 'react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts';
 import { loggedFetch, ENDPOINTS } from '@packing/shared';
 
 export default function AnalyticsModal({ onClose }) {
@@ -26,6 +35,7 @@ export default function AnalyticsModal({ onClose }) {
         setData(Array.isArray(result) ? result : []);
       }
     } catch (err) {
+      // eslint-disable-next-line no-console
       console.error('Failed to fetch analytics:', err);
     } finally {
       setLoading(false);
@@ -39,9 +49,18 @@ export default function AnalyticsModal({ onClose }) {
   return (
     <div style={overlayStyle}>
       <div style={modalStyle}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 16,
+          }}
+        >
           <h3 style={{ margin: 0 }}>Analytics</h3>
-          <button onClick={onClose} style={{ cursor: 'pointer' }}>Close</button>
+          <button onClick={onClose} style={{ cursor: 'pointer' }}>
+            Close
+          </button>
         </div>
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'flex-end' }}>
@@ -90,5 +109,22 @@ export default function AnalyticsModal({ onClose }) {
   );
 }
 
-const overlayStyle = { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 };
-const modalStyle = { backgroundColor: 'white', padding: 24, borderRadius: 8, width: 700, maxWidth: '90vw' };
+const overlayStyle = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  backgroundColor: 'rgba(0,0,0,0.5)',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  zIndex: 1000,
+};
+const modalStyle = {
+  backgroundColor: 'white',
+  padding: 24,
+  borderRadius: 8,
+  width: 700,
+  maxWidth: '90vw',
+};

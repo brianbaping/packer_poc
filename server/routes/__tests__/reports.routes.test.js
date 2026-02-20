@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const express = require('express');
 const request = require('supertest');
 const createReportsRoutes = require('../reports.routes');
@@ -41,9 +38,11 @@ describe('Reports Routes', () => {
     };
 
     mockUserRepo = {
-      findByRole: vi.fn().mockResolvedValue([
-        { id: '1', username: 'alice', display_name: 'Alice', roles: ['packer'] },
-      ]),
+      findByRole: vi
+        .fn()
+        .mockResolvedValue([
+          { id: '1', username: 'alice', display_name: 'Alice', roles: ['packer'] },
+        ]),
     };
   });
 

@@ -42,11 +42,9 @@ exports.up = (pgm) => {
     }
   );
 
-  pgm.createIndex(
-    { schema: 'packer', name: 'activity_snapshots' },
-    'session_id',
-    { name: 'idx_activity_snapshots_session' }
-  );
+  pgm.createIndex({ schema: 'packer', name: 'activity_snapshots' }, 'session_id', {
+    name: 'idx_activity_snapshots_session',
+  });
 };
 
 exports.down = (pgm) => {

@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
-
 vi.mock('../../observability/logger', () => ({
   createChildLogger: () => ({
     info: vi.fn(),
@@ -41,9 +37,11 @@ describe('SessionService', () => {
 
     mockActivityRepo = {
       createStatusLog: vi.fn().mockResolvedValue(undefined),
-      getStatusLogsBySession: vi.fn().mockResolvedValue([
-        { status: 'active', logged_at: new Date(Date.now() - 3600000).toISOString() },
-      ]),
+      getStatusLogsBySession: vi
+        .fn()
+        .mockResolvedValue([
+          { status: 'active', logged_at: new Date(Date.now() - 3600000).toISOString() },
+        ]),
     };
 
     mockSnapshotRepo = {
@@ -58,7 +56,12 @@ describe('SessionService', () => {
       }),
     };
 
-    service = new SessionService(mockSessionRepo, mockActivityRepo, mockSnapshotRepo, mockTimeTracking);
+    service = new SessionService(
+      mockSessionRepo,
+      mockActivityRepo,
+      mockSnapshotRepo,
+      mockTimeTracking
+    );
   });
 
   describe('startSession()', () => {

@@ -44,7 +44,9 @@ describe('Integration: Reports', () => {
   }, 30000);
 
   afterAll(async () => {
-    if (testApp) await testApp.close();
+    if (testApp) {
+      await testApp.close();
+    }
   });
 
   it('should return daily summary with correct aggregates for today', async () => {
@@ -105,9 +107,7 @@ describe('Integration: Reports', () => {
     const today = new Date().toISOString().split('T')[0];
 
     const res = await request
-      .get(
-        `/api/reports/packer-history?username=packer1&startDate=${today}&endDate=${today}`
-      )
+      .get(`/api/reports/packer-history?username=packer1&startDate=${today}&endDate=${today}`)
       .set('Authorization', `Bearer ${supervisorToken}`)
       .expect(200);
 
@@ -169,8 +169,6 @@ describe('Integration: Reports', () => {
 
     const today = new Date().toISOString().split('T')[0];
 
-    await request
-      .get(`/api/reports/daily-summary?date=${today}`)
-      .expect(401);
+    await request.get(`/api/reports/daily-summary?date=${today}`).expect(401);
   });
 });

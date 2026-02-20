@@ -67,7 +67,9 @@ class StationStateService {
       try {
         const key = STATION_KEY_PREFIX + stationId;
         const data = await this._redis.hgetall(key);
-        if (!data || Object.keys(data).length === 0) return null;
+        if (!data || Object.keys(data).length === 0) {
+          return null;
+        }
         return this._parse(data);
       } catch (err) {
         log.warn({ err: err.message, stationId }, 'Redis get failed, using fallback');
@@ -103,7 +105,9 @@ class StationStateService {
     if (this._useRedis) {
       try {
         const stationIds = await this._redis.smembers(ACTIVE_SET_KEY);
-        if (!stationIds || stationIds.length === 0) return [];
+        if (!stationIds || stationIds.length === 0) {
+          return [];
+        }
 
         const results = [];
         for (const id of stationIds) {

@@ -1,14 +1,6 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach, afterEach } = require('vitest');
-
-// Mock node-cron
-vi.mock('node-cron', () => ({
-  schedule: vi.fn().mockReturnValue({ stop: vi.fn() }),
-}));
-
-const cron = require('node-cron');
-const { RetentionService } = require('../retention.service');
+import { vi } from 'vitest';
+import cron from 'node-cron';
+import { RetentionService } from '../retention.service';
 
 describe('RetentionService', () => {
   let service;
@@ -16,11 +8,15 @@ describe('RetentionService', () => {
   let mockSnapshotRepo;
   let mockDb;
   let mockLogger;
+  let scheduleSpy;
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-02-20T10:00:00Z'));
+
+    const mockStop = vi.fn();
+    scheduleSpy = vi.spyOn(cron, 'schedule').mockReturnValue({ stop: mockStop });
 
     mockActivityRepo = {
       deleteOldPartitions: vi.fn().mockResolvedValue([]),
@@ -52,26 +48,22 @@ describe('RetentionService', () => {
     it('should register a cron job at 2am UTC', () => {
       service.schedule();
 
-      expect(cron.schedule).toHaveBeenCalledWith(
-        '0 2 * * *',
-        expect.any(Function),
-        { timezone: 'UTC' }
-      );
+      expect(scheduleSpy).toHaveBeenCalledWith('0 2 * * *', expect.any(Function), {
+        timezone: 'UTC',
+      });
     });
 
     it('should log that retention is scheduled', () => {
       service.schedule();
 
-      expect(mockLogger.info).toHaveBeenCalledWith(
-        'Data retention scheduled at 2am UTC daily'
-      );
+      expect(mockLogger.info).toHaveBeenCalledWith('Data retention scheduled at 2am UTC daily');
     });
 
     it('should trigger runRetention when cron fires', async () => {
       service.schedule();
 
       // Get the callback passed to cron.schedule
-      const callback = cron.schedule.mock.calls[0][1];
+      const callback = scheduleSpy.mock.calls[0][1];
 
       // Call it to simulate cron trigger
       await callback();
@@ -85,7 +77,7 @@ describe('RetentionService', () => {
   describe('stop()', () => {
     it('should stop the cron job', () => {
       service.schedule();
-      const mockStop = cron.schedule.mock.results[0].value.stop;
+      const mockStop = scheduleSpy.mock.results[0].value.stop;
 
       service.stop();
 
@@ -183,10 +175,7 @@ describe('RetentionService', () => {
 
       await service.cleanOldStatusLogs();
 
-      expect(mockLogger.info).toHaveBeenCalledWith(
-        { count: 3500 },
-        'Cleaned old status logs'
-      );
+      expect(mockLogger.info).toHaveBeenCalledWith({ count: 3500 }, 'Cleaned old status logs');
     });
   });
 
@@ -206,10 +195,7 @@ describe('RetentionService', () => {
       const oneYearAgo = new Date('2025-02-20T10:00:00Z');
       expect(Math.abs(cutoffDate.getTime() - oneYearAgo.getTime())).toBeLessThan(1000);
 
-      expect(mockLogger.info).toHaveBeenCalledWith(
-        { count: 25 },
-        'Cleaned old work sessions'
-      );
+      expect(mockLogger.info).toHaveBeenCalledWith({ count: 25 }, 'Cleaned old work sessions');
     });
   });
 
@@ -256,15 +242,15 @@ describe('RetentionService', () => {
         .mockResolvedValueOnce(['p3']);
       mockSnapshotRepo.deleteOlderThan.mockResolvedValue(50);
       mockActivityRepo.deleteOldStatusLogs.mockResolvedValue(1000);
-      mockDb.query
-        .mockResolvedValueOnce({ rowCount: 10 })
-        .mockResolvedValueOnce({ rowCount: 30 });
+      mockDb.query.mockResolvedValueOnce({ rowCount: 10 }).mockResolvedValueOnce({ rowCount: 30 });
 
       await service.runRetention();
 
       // Check that info was called with count for each operation
       const infoCalls = mockLogger.info.mock.calls;
-      const countLogs = infoCalls.filter(([arg]) => arg && typeof arg === 'object' && 'count' in arg);
+      const countLogs = infoCalls.filter(
+        ([arg]) => arg && typeof arg === 'object' && 'count' in arg
+      );
       expect(countLogs.length).toBe(6); // 2 partitions + 1 snapshot + 1 status + 1 sessions + 1 audit
     });
   });

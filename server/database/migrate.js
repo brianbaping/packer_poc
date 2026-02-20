@@ -27,6 +27,7 @@ async function runMigrations(databaseUrl, logger) {
       dir: path.join(__dirname, '../../migrations'),
       direction: 'up',
       count: Infinity,
+      // eslint-disable-next-line no-console
       log: log.info ? log.info.bind(log) : console.log,
     });
 
@@ -41,6 +42,7 @@ async function runMigrations(databaseUrl, logger) {
 if (require.main === module) {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
+    // eslint-disable-next-line no-console
     console.error('DATABASE_URL environment variable is required');
     process.exit(1);
   }

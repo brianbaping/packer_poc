@@ -2,7 +2,6 @@
  * Tests that modals are loaded via React.lazy
  */
 import { describe, it, expect } from 'vitest';
-import React from 'react';
 
 describe('Lazy modal loading', () => {
   it('should export HelpResponseModal as default export', async () => {

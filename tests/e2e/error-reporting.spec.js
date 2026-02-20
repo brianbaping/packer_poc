@@ -152,7 +152,7 @@ test.describe('Error Reporting', () => {
 
     // Try to cause a React rendering error by manipulating the DOM
     // This simulates what happens when a component throws during render
-    const errorBoundaryTriggered = await page.evaluate(() => {
+    const _errorBoundaryTriggered = await page.evaluate(() => {
       try {
         // Dispatch an error to see if the app handles it gracefully
         const event = new ErrorEvent('error', {
@@ -168,14 +168,12 @@ test.describe('Error Reporting', () => {
 
     // The page should not show a blank/white screen
     // It should either show an error boundary fallback or continue working
-    const hasContent = await page
-      .locator('body')
-      .evaluate((el) => el.innerText.trim().length > 0);
+    const hasContent = await page.locator('body').evaluate((el) => el.innerText.trim().length > 0);
 
     expect(hasContent).toBeTruthy();
 
     // There should be no uncaught crash visible in the UI
-    const hasCrash = await page
+    const _hasCrash = await page
       .locator('text=/Application Error|Something went wrong|blank/i')
       .first()
       .isVisible()

@@ -51,9 +51,7 @@ describe('usePackerSession', () => {
 
     expect(result.current.isRegistered).toBe(false);
     // register-station should not have been emitted without stationId
-    const registerCalls = mockEmit.mock.calls.filter(
-      ([event]) => event === 'register-station',
-    );
+    const registerCalls = mockEmit.mock.calls.filter(([event]) => event === 'register-station');
     expect(registerCalls).toHaveLength(0);
   });
 
@@ -65,15 +63,13 @@ describe('usePackerSession', () => {
     });
 
     // After setting stationId, register-station should have been emitted
-    const registerCalls = mockEmit.mock.calls.filter(
-      ([event]) => event === 'register-station',
-    );
+    const registerCalls = mockEmit.mock.calls.filter(([event]) => event === 'register-station');
     expect(registerCalls.length).toBeGreaterThanOrEqual(1);
     expect(registerCalls[0][1]).toEqual(
       expect.objectContaining({
         stationId: 'WS-001',
         username: 'test-packer',
-      }),
+      })
     );
     expect(result.current.isRegistered).toBe(true);
   });
@@ -89,15 +85,13 @@ describe('usePackerSession', () => {
       result.current.requestHelp('Need assistance');
     });
 
-    const helpCalls = mockEmit.mock.calls.filter(
-      ([event]) => event === 'request-help',
-    );
+    const helpCalls = mockEmit.mock.calls.filter(([event]) => event === 'request-help');
     expect(helpCalls.length).toBeGreaterThanOrEqual(1);
     expect(helpCalls[0][1]).toEqual(
       expect.objectContaining({
         stationId: 'WS-001',
         message: 'Need assistance',
-      }),
+      })
     );
   });
 
@@ -115,7 +109,7 @@ describe('usePackerSession', () => {
     renderHook(() => usePackerSession());
 
     const messageReceivedCalls = mockOn.mock.calls.filter(
-      ([event]) => event === 'message-received',
+      ([event]) => event === 'message-received'
     );
     expect(messageReceivedCalls.length).toBeGreaterThanOrEqual(1);
   });

@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const express = require('express');
 const request = require('supertest');
 const createUserRoutes = require('../users.routes');
@@ -26,9 +23,11 @@ describe('User Management Routes', () => {
 
   beforeEach(() => {
     mockUserRepo = {
-      findAll: vi.fn().mockResolvedValue([
-        { id: '1', username: 'alice', display_name: 'Alice', roles: ['packer'], is_active: true },
-      ]),
+      findAll: vi
+        .fn()
+        .mockResolvedValue([
+          { id: '1', username: 'alice', display_name: 'Alice', roles: ['packer'], is_active: true },
+        ]),
       create: vi.fn().mockResolvedValue({
         id: '2',
         username: 'newuser',
@@ -86,7 +85,12 @@ describe('User Management Routes', () => {
       buildApp();
       await request(app)
         .post('/api/users')
-        .send({ username: 'test', password: 'password123', displayName: 'Test', roles: ['packer'] });
+        .send({
+          username: 'test',
+          password: 'password123',
+          displayName: 'Test',
+          roles: ['packer'],
+        });
 
       expect(mockUserRepo.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -99,7 +103,12 @@ describe('User Management Routes', () => {
       buildApp();
       await request(app)
         .post('/api/users')
-        .send({ username: 'test', password: 'password123', displayName: 'Test', roles: ['packer'] });
+        .send({
+          username: 'test',
+          password: 'password123',
+          displayName: 'Test',
+          roles: ['packer'],
+        });
 
       expect(mockAuditService.log).toHaveBeenCalledWith(
         expect.objectContaining({ eventType: 'USER_CREATED' })

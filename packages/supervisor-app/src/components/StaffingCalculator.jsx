@@ -1,7 +1,6 @@
 /**
  * StaffingCalculator — Simple throughput estimator.
  */
-import React from 'react';
 
 export default function StaffingCalculator({
   dailyItems,
@@ -66,10 +65,23 @@ export default function StaffingCalculator({
             <p style={{ color: '#c53030' }}>{staffingResults.error}</p>
           ) : (
             <>
-              <p><strong>Active Packers:</strong> {staffingResults.totalPackers}</p>
-              <p><strong>Total Capacity:</strong> {Math.round(staffingResults.totalCapacity)} items/day</p>
-              <p><strong>Average Rate:</strong> {staffingResults.avgItemsPerMin?.toFixed(2)} items/min</p>
-              <p style={{ color: staffingResults.canComplete ? '#2f855a' : '#c53030', fontWeight: 'bold' }}>
+              <p>
+                <strong>Active Packers:</strong> {staffingResults.totalPackers}
+              </p>
+              <p>
+                <strong>Total Capacity:</strong> {Math.round(staffingResults.totalCapacity)}{' '}
+                items/day
+              </p>
+              <p>
+                <strong>Average Rate:</strong> {staffingResults.avgItemsPerMin?.toFixed(2)}{' '}
+                items/min
+              </p>
+              <p
+                style={{
+                  color: staffingResults.canComplete ? '#2f855a' : '#c53030',
+                  fontWeight: 'bold',
+                }}
+              >
                 {staffingResults.canComplete
                   ? 'Target is achievable with current staff'
                   : `Shortfall: ${Math.round(staffingResults.shortfall)} items`}

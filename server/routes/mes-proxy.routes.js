@@ -88,7 +88,9 @@ function createMesProxyRoutes({ azureAdTokenService, config, authenticate }) {
 
           // Forward response
           const contentType = response.headers.get('content-type');
-          const body = contentType?.includes('json') ? await response.json() : await response.text();
+          const body = contentType?.includes('json')
+            ? await response.json()
+            : await response.text();
 
           res.status(response.status);
           if (typeof body === 'object') {
@@ -124,8 +126,12 @@ function createMesProxyRoutes({ azureAdTokenService, config, authenticate }) {
 
 // Helper on module scope
 createMesProxyRoutes._isRetryable = function (err) {
-  if (err.name === 'AbortError') return false;
-  if (err.statusCode && err.statusCode >= 500) return true;
+  if (err.name === 'AbortError') {
+    return false;
+  }
+  if (err.statusCode && err.statusCode >= 500) {
+    return true;
+  }
   return true; // network errors
 };
 

@@ -30,7 +30,7 @@ exports.up = (pgm) => {
       roles: {
         type: 'varchar(50)[]',
         notNull: true,
-        default: "'{}'",
+        default: pgm.func("ARRAY[]::varchar(50)[]"),
       },
       is_active: {
         type: 'boolean',

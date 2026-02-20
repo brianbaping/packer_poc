@@ -39,9 +39,7 @@
       "name": "Authentication Service",
       "description": "User authentication endpoint with rate limiting. Validates username, looks up user via UserService, returns user object with parsed roles and workstation assignment.",
       "implementsFeatures": ["feat-005", "feat-300"],
-      "exposedInterfaces": [
-        { "type": "REST", "path": "/auth/login", "methods": ["POST"] }
-      ],
+      "exposedInterfaces": [{ "type": "REST", "path": "/auth/login", "methods": ["POST"] }],
       "ownedEntities": ["Users"],
       "discipline": "backend"
     },
@@ -88,9 +86,7 @@
       "name": "Error Reporting Service",
       "description": "Frontend error reporting endpoint that persists error reports to database (new ErrorReports entity) and sends FCM notifications. Replaces POC console-only logging.",
       "implementsFeatures": ["feat-012"],
-      "exposedInterfaces": [
-        { "type": "REST", "path": "/report-issue", "methods": ["POST"] }
-      ],
+      "exposedInterfaces": [{ "type": "REST", "path": "/report-issue", "methods": ["POST"] }],
       "ownedEntities": ["ErrorReports"],
       "discipline": "backend"
     },
@@ -99,9 +95,7 @@
       "name": "Azure AD Token Proxy Service",
       "description": "Provides frontend with cached Azure AD access tokens for downstream API calls. Shields sensitive client credentials from browser-side code.",
       "implementsFeatures": ["feat-013"],
-      "exposedInterfaces": [
-        { "type": "REST", "path": "/api/azure-token", "methods": ["GET"] }
-      ],
+      "exposedInterfaces": [{ "type": "REST", "path": "/api/azure-token", "methods": ["GET"] }],
       "ownedEntities": [],
       "discipline": "backend"
     },
@@ -111,7 +105,11 @@
       "description": "Proxy endpoint forwarding authenticated requests to external MES API with Bearer token injection, subscription key, timeout handling, retry logic, and circuit breaker.",
       "implementsFeatures": ["feat-014"],
       "exposedInterfaces": [
-        { "type": "REST", "path": "/api/services/*", "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"] }
+        {
+          "type": "REST",
+          "path": "/api/services/*",
+          "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+        }
       ],
       "ownedEntities": [],
       "discipline": "backend"
@@ -120,9 +118,33 @@
       "id": "svc-socket-handlers",
       "name": "Socket.IO Event Handler Service",
       "description": "Real-time WebSocket event handler managing station registration, status updates, help requests, maintenance toggles, out-of-work status, supervisor messaging, and disconnect/session cleanup. All events validated with Zod schemas.",
-      "implementsFeatures": ["feat-210", "feat-220", "feat-230", "feat-240", "feat-250", "feat-260", "feat-270", "feat-280"],
+      "implementsFeatures": [
+        "feat-210",
+        "feat-220",
+        "feat-230",
+        "feat-240",
+        "feat-250",
+        "feat-260",
+        "feat-270",
+        "feat-280"
+      ],
       "exposedInterfaces": [
-        { "type": "WebSocket", "path": "/socket.io", "methods": ["register-station", "station-status", "request-help", "clear-help", "maintenance", "out-of-work", "supervisor-message", "acknowledge-message", "get-all-stations", "get-all-sessions"] }
+        {
+          "type": "WebSocket",
+          "path": "/socket.io",
+          "methods": [
+            "register-station",
+            "station-status",
+            "request-help",
+            "clear-help",
+            "maintenance",
+            "out-of-work",
+            "supervisor-message",
+            "acknowledge-message",
+            "get-all-stations",
+            "get-all-sessions"
+          ]
+        }
       ],
       "ownedEntities": [],
       "discipline": "backend"

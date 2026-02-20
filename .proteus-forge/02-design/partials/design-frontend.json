@@ -7,18 +7,54 @@
       "id": "svc-packer-app",
       "name": "Packer Station Application",
       "description": "React SPA for warehouse packer workstations providing barcode scanning, picklist management, item packing, box management, label printing, help requests, and activity logging. Renders main layout with sidebar (scan inputs, order details, action buttons) and three data tables (items to pack, current box, packed boxes). Manages state through four custom hooks: usePackerSession, usePicklistManagement, useBoxManagement, useItemScanning.",
-      "implementsFeatures": ["feat-500", "feat-510", "feat-520", "feat-530", "feat-540", "feat-550", "feat-560"],
+      "implementsFeatures": [
+        "feat-500",
+        "feat-510",
+        "feat-520",
+        "feat-530",
+        "feat-540",
+        "feat-550",
+        "feat-560"
+      ],
       "exposedInterfaces": [],
       "consumedInterfaces": [
         { "type": "REST", "path": "/api/services/packing/v1/picklist-details", "methods": ["GET"] },
         { "type": "REST", "path": "/api/services/packing/v1/close-box", "methods": ["POST"] },
-        { "type": "REST", "path": "/api/services/packing/v1/unpack/{packageId}", "methods": ["POST"] },
-        { "type": "REST", "path": "/api/services/packing/v1/totes/{toteId}/close", "methods": ["POST"] },
-        { "type": "REST", "path": "/api/services/picklistvoice/v2/totes/{toteId}/release", "methods": ["POST"] },
-        { "type": "REST", "path": "/api/services/packing/v1/rfid-details/{packageId}/workstations/{workstation}", "methods": ["POST"] },
-        { "type": "REST", "path": "/api/services/packing/v1/packing-list-details/{packageId}/workstations/{workstation}", "methods": ["POST"] },
-        { "type": "REST", "path": "/api/services/packing/v1/packing-label-details/{packageId}/workstations/{workstation}", "methods": ["POST"] },
-        { "type": "REST", "path": "/api/services/packing/v1/inner-label/workstations/{workstation}", "methods": ["POST"] },
+        {
+          "type": "REST",
+          "path": "/api/services/packing/v1/unpack/{packageId}",
+          "methods": ["POST"]
+        },
+        {
+          "type": "REST",
+          "path": "/api/services/packing/v1/totes/{toteId}/close",
+          "methods": ["POST"]
+        },
+        {
+          "type": "REST",
+          "path": "/api/services/picklistvoice/v2/totes/{toteId}/release",
+          "methods": ["POST"]
+        },
+        {
+          "type": "REST",
+          "path": "/api/services/packing/v1/rfid-details/{packageId}/workstations/{workstation}",
+          "methods": ["POST"]
+        },
+        {
+          "type": "REST",
+          "path": "/api/services/packing/v1/packing-list-details/{packageId}/workstations/{workstation}",
+          "methods": ["POST"]
+        },
+        {
+          "type": "REST",
+          "path": "/api/services/packing/v1/packing-label-details/{packageId}/workstations/{workstation}",
+          "methods": ["POST"]
+        },
+        {
+          "type": "REST",
+          "path": "/api/services/packing/v1/inner-label/workstations/{workstation}",
+          "methods": ["POST"]
+        },
         { "type": "REST", "path": "/api/users", "methods": ["GET"] },
         { "type": "REST", "path": "/api/azure-token", "methods": ["GET"] },
         { "type": "REST", "path": "/api/logs/activity", "methods": ["GET", "POST"] },
@@ -55,18 +91,58 @@
       "id": "svc-shared-lib",
       "name": "Shared Frontend Library",
       "description": "Internal npm package (@packing/shared) providing API client with performance logging, authentication token management, WebSocket client factory and event constants, React hooks (useAuth, useLocalStorage, useWebSocket, useToast, useApiClient), React contexts (AuthContext, WebSocketContext, NotificationContext), error boundary component, error reporter, and shared utility functions (formatters, validation, barcode detection, item key generation).",
-      "implementsFeatures": ["feat-700", "feat-710", "feat-720", "feat-730", "feat-740", "feat-750", "feat-760", "feat-770"],
+      "implementsFeatures": [
+        "feat-700",
+        "feat-710",
+        "feat-720",
+        "feat-730",
+        "feat-740",
+        "feat-750",
+        "feat-760",
+        "feat-770"
+      ],
       "exposedInterfaces": [
-        { "type": "npm-export", "path": ".", "methods": ["loggedFetch", "API_BASE_URL", "getAccessToken", "createSocketConnection"] },
+        {
+          "type": "npm-export",
+          "path": ".",
+          "methods": ["loggedFetch", "API_BASE_URL", "getAccessToken", "createSocketConnection"]
+        },
         { "type": "npm-export", "path": "./api", "methods": ["loggedFetch"] },
         { "type": "npm-export", "path": "./api/endpoints", "methods": ["API_ENDPOINTS"] },
-        { "type": "npm-export", "path": "./auth", "methods": ["getAccessToken", "clearTokenCache"] },
+        {
+          "type": "npm-export",
+          "path": "./auth",
+          "methods": ["getAccessToken", "clearTokenCache"]
+        },
         { "type": "npm-export", "path": "./websocket", "methods": ["createSocketConnection"] },
-        { "type": "npm-export", "path": "./websocket/events", "methods": ["WS_EVENTS", "WS_PAYLOADS"] },
+        {
+          "type": "npm-export",
+          "path": "./websocket/events",
+          "methods": ["WS_EVENTS", "WS_PAYLOADS"]
+        },
         { "type": "npm-export", "path": "./errors", "methods": ["reportError", "ErrorBoundary"] },
-        { "type": "npm-export", "path": "./hooks", "methods": ["useAuth", "useLocalStorage", "useWebSocket", "useToast", "useApiClient"] },
-        { "type": "npm-export", "path": "./contexts", "methods": ["AuthProvider", "WebSocketProvider", "NotificationProvider"] },
-        { "type": "npm-export", "path": "./utils", "methods": ["formatShipDate", "formatDuration", "formatNumber", "isValidBarcodeFormat", "detectBarcodeType", "getItemKey"] }
+        {
+          "type": "npm-export",
+          "path": "./hooks",
+          "methods": ["useAuth", "useLocalStorage", "useWebSocket", "useToast", "useApiClient"]
+        },
+        {
+          "type": "npm-export",
+          "path": "./contexts",
+          "methods": ["AuthProvider", "WebSocketProvider", "NotificationProvider"]
+        },
+        {
+          "type": "npm-export",
+          "path": "./utils",
+          "methods": [
+            "formatShipDate",
+            "formatDuration",
+            "formatNumber",
+            "isValidBarcodeFormat",
+            "detectBarcodeType",
+            "getItemKey"
+          ]
+        }
       ],
       "ownedEntities": [],
       "discipline": "frontend",

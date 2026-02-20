@@ -4,9 +4,9 @@ metadata:
   name: is-packer-config
   namespace: is-packer
 data:
-  LOG_LEVEL: "info"
-  NODE_ENV: "production"
-  PORT: "3002"
-  CORS_ALLOWED_ORIGINS: ""
-  JWT_EXPIRES_IN: "15m"
-  JWT_REFRESH_EXPIRES_IN: "8h"
+  LOG_LEVEL: 'info'
+  NODE_ENV: 'production'
+  PORT: '3002'
+  CORS_ALLOWED_ORIGINS: ''
+  JWT_EXPIRES_IN: '15m'
+  JWT_REFRESH_EXPIRES_IN: '8h'

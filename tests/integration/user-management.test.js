@@ -41,7 +41,9 @@ describe('Integration: User Management', () => {
   }, 30000);
 
   afterAll(async () => {
-    if (testApp) await testApp.close();
+    if (testApp) {
+      await testApp.close();
+    }
   });
 
   it('should allow admin to create, list, and soft-delete a user', async () => {
@@ -171,10 +173,7 @@ describe('Integration: User Management', () => {
   it('should forbid packer from listing users', async () => {
     const { request } = testApp;
 
-    await request
-      .get('/api/users')
-      .set('Authorization', `Bearer ${packerToken}`)
-      .expect(403);
+    await request.get('/api/users').set('Authorization', `Bearer ${packerToken}`).expect(403);
   });
 
   it('should forbid packer from creating users', async () => {

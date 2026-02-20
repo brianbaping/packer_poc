@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
-
 vi.mock('../../observability/logger', () => ({
   createChildLogger: () => ({
     info: vi.fn(),
@@ -98,9 +94,7 @@ describe('Error Handler Middleware', () => {
     expect(mockRes.json).toHaveBeenCalledWith(
       expect.objectContaining({
         error: 'Validation Error',
-        details: expect.arrayContaining([
-          expect.objectContaining({ field: 'name' }),
-        ]),
+        details: expect.arrayContaining([expect.objectContaining({ field: 'name' })]),
       })
     );
   });

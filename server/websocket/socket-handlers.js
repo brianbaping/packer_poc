@@ -8,7 +8,11 @@
 
 const { z } = require('zod');
 const { createChildLogger } = require('../observability/logger');
-const { websocketConnectionsTotal, websocketEventsTotal, stationCountActive } = require('../observability/metrics');
+const {
+  websocketConnectionsTotal,
+  websocketEventsTotal,
+  stationCountActive,
+} = require('../observability/metrics');
 
 const log = createChildLogger({ module: 'socket-handlers' });
 
@@ -65,12 +69,10 @@ const acknowledgeMessageSchema = z.object({
  * @param {Object} deps.stationStateService
  * @param {Function} deps.createEventAuthMiddleware
  */
-function registerSocketHandlers(io, {
-  sessionService,
-  activityRepo,
-  stationStateService,
-  createEventAuthMiddleware,
-}) {
+function registerSocketHandlers(
+  io,
+  { sessionService, activityRepo, stationStateService, createEventAuthMiddleware }
+) {
   const supervisorAuth = createEventAuthMiddleware('supervisor', 'admin');
 
   io.on('connection', (socket) => {
@@ -93,7 +95,11 @@ function registerSocketHandlers(io, {
       // Check for duplicate packer
       const existing = await stationStateService.findByUsername(username);
       if (existing && existing.stationId !== stationId) {
-        return emitError(socket, callback, `User ${username} is already registered at station ${existing.stationId}`);
+        return emitError(
+          socket,
+          callback,
+          `User ${username} is already registered at station ${existing.stationId}`
+        );
       }
 
       try {
@@ -155,7 +161,9 @@ function registerSocketHandlers(io, {
       try {
         const { stationId, status, itemsPacked, boxesPacked, itemsPerMinute } = parsed.data;
         const currentState = await stationStateService.get(stationId);
-        if (!currentState) return;
+        if (!currentState) {
+          return;
+        }
 
         await stationStateService.set(stationId, {
           ...currentState,
@@ -167,22 +175,28 @@ function registerSocketHandlers(io, {
 
         // Log status and activity
         if (socket.sessionId) {
-          activityRepo.createStatusLog({
-            sessionId: socket.sessionId,
-            status,
-            loggedAt: new Date().toISOString(),
-          }).catch((err) => log.warn({ err: err.message }, 'Failed to create status log'));
+          activityRepo
+            .createStatusLog({
+              sessionId: socket.sessionId,
+              status,
+              loggedAt: new Date().toISOString(),
+            })
+            .catch((err) => log.warn({ err: err.message }, 'Failed to create status log'));
 
-          activityRepo.createActivityLog({
-            action: 'station_status_update',
-            data: parsed.data,
-            sessionId: socket.sessionId,
-          }).catch((err) => log.warn({ err: err.message }, 'Failed to create activity log'));
+          activityRepo
+            .createActivityLog({
+              action: 'station_status_update',
+              data: parsed.data,
+              sessionId: socket.sessionId,
+            })
+            .catch((err) => log.warn({ err: err.message }, 'Failed to create activity log'));
         }
 
         await broadcastAllStations(io, stationStateService);
 
-        if (typeof callback === 'function') callback({ success: true });
+        if (typeof callback === 'function') {
+          callback({ success: true });
+        }
       } catch (err) {
         log.error({ err: err.message }, 'station-status failed');
         emitError(socket, callback, err.message);
@@ -193,7 +207,9 @@ function registerSocketHandlers(io, {
     socket.on('request-help', async (data, callback) => {
       websocketEventsTotal.inc({ event: 'request-help' });
       const parsed = requestHelpSchema.safeParse(data);
-      if (!parsed.success) return emitError(socket, callback, 'Validation error');
+      if (!parsed.success) {
+        return emitError(socket, callback, 'Validation error');
+      }
 
       const { stationId, message } = parsed.data;
       const currentState = await stationStateService.get(stationId);
@@ -205,14 +221,18 @@ function registerSocketHandlers(io, {
         });
         await broadcastAllStations(io, stationStateService);
       }
-      if (typeof callback === 'function') callback({ success: true });
+      if (typeof callback === 'function') {
+        callback({ success: true });
+      }
     });
 
     // --- clear-help ---
     socket.on('clear-help', async (data, callback) => {
       websocketEventsTotal.inc({ event: 'clear-help' });
       const parsed = clearHelpSchema.safeParse(data);
-      if (!parsed.success) return emitError(socket, callback, 'Validation error');
+      if (!parsed.success) {
+        return emitError(socket, callback, 'Validation error');
+      }
 
       const { stationId } = parsed.data;
       const currentState = await stationStateService.get(stationId);
@@ -224,14 +244,18 @@ function registerSocketHandlers(io, {
         });
         await broadcastAllStations(io, stationStateService);
       }
-      if (typeof callback === 'function') callback({ success: true });
+      if (typeof callback === 'function') {
+        callback({ success: true });
+      }
     });
 
     // --- maintenance ---
     socket.on('maintenance', async (data, callback) => {
       websocketEventsTotal.inc({ event: 'maintenance' });
       const parsed = maintenanceSchema.safeParse(data);
-      if (!parsed.success) return emitError(socket, callback, 'Validation error');
+      if (!parsed.success) {
+        return emitError(socket, callback, 'Validation error');
+      }
 
       const { stationId, active } = parsed.data;
       const status = active ? 'maintenance' : 'active';
@@ -241,23 +265,29 @@ function registerSocketHandlers(io, {
         await stationStateService.set(stationId, { ...currentState, status });
 
         if (socket.sessionId) {
-          activityRepo.createStatusLog({
-            sessionId: socket.sessionId,
-            status,
-            loggedAt: new Date().toISOString(),
-          }).catch((err) => log.warn({ err: err.message }, 'Status log failed'));
+          activityRepo
+            .createStatusLog({
+              sessionId: socket.sessionId,
+              status,
+              loggedAt: new Date().toISOString(),
+            })
+            .catch((err) => log.warn({ err: err.message }, 'Status log failed'));
         }
 
         await broadcastAllStations(io, stationStateService);
       }
-      if (typeof callback === 'function') callback({ success: true });
+      if (typeof callback === 'function') {
+        callback({ success: true });
+      }
     });
 
     // --- out-of-work ---
     socket.on('out-of-work', async (data, callback) => {
       websocketEventsTotal.inc({ event: 'out-of-work' });
       const parsed = outOfWorkSchema.safeParse(data);
-      if (!parsed.success) return emitError(socket, callback, 'Validation error');
+      if (!parsed.success) {
+        return emitError(socket, callback, 'Validation error');
+      }
 
       const { stationId, active } = parsed.data;
       const status = active ? 'out-of-work' : 'active';
@@ -267,26 +297,34 @@ function registerSocketHandlers(io, {
         await stationStateService.set(stationId, { ...currentState, status });
 
         if (socket.sessionId) {
-          activityRepo.createStatusLog({
-            sessionId: socket.sessionId,
-            status,
-            loggedAt: new Date().toISOString(),
-          }).catch((err) => log.warn({ err: err.message }, 'Status log failed'));
+          activityRepo
+            .createStatusLog({
+              sessionId: socket.sessionId,
+              status,
+              loggedAt: new Date().toISOString(),
+            })
+            .catch((err) => log.warn({ err: err.message }, 'Status log failed'));
         }
 
         await broadcastAllStations(io, stationStateService);
       }
-      if (typeof callback === 'function') callback({ success: true });
+      if (typeof callback === 'function') {
+        callback({ success: true });
+      }
     });
 
     // --- supervisor-message ---
     socket.on('supervisor-message', async (data, callback) => {
       websocketEventsTotal.inc({ event: 'supervisor-message' });
 
-      if (!supervisorAuth(socket, data, callback)) return;
+      if (!supervisorAuth(socket, data, callback)) {
+        return;
+      }
 
       const parsed = supervisorMessageSchema.safeParse(data);
-      if (!parsed.success) return emitError(socket, callback, 'Validation error');
+      if (!parsed.success) {
+        return emitError(socket, callback, 'Validation error');
+      }
 
       const { targetUsername, message } = parsed.data;
       const targetStation = await stationStateService.findByUsername(targetUsername);
@@ -310,14 +348,18 @@ function registerSocketHandlers(io, {
       });
 
       await broadcastAllStations(io, stationStateService);
-      if (typeof callback === 'function') callback({ success: true });
+      if (typeof callback === 'function') {
+        callback({ success: true });
+      }
     });
 
     // --- acknowledge-message ---
     socket.on('acknowledge-message', async (data, callback) => {
       websocketEventsTotal.inc({ event: 'acknowledge-message' });
       const parsed = acknowledgeMessageSchema.safeParse(data);
-      if (!parsed.success) return emitError(socket, callback, 'Validation error');
+      if (!parsed.success) {
+        return emitError(socket, callback, 'Validation error');
+      }
 
       const { stationId } = parsed.data;
       const currentState = await stationStateService.get(stationId);
@@ -329,14 +371,18 @@ function registerSocketHandlers(io, {
         });
         await broadcastAllStations(io, stationStateService);
       }
-      if (typeof callback === 'function') callback({ success: true });
+      if (typeof callback === 'function') {
+        callback({ success: true });
+      }
     });
 
     // --- get-all-stations ---
     socket.on('get-all-stations', async (data, callback) => {
       websocketEventsTotal.inc({ event: 'get-all-stations' });
 
-      if (!supervisorAuth(socket, data, callback)) return;
+      if (!supervisorAuth(socket, data, callback)) {
+        return;
+      }
 
       try {
         const stations = await stationStateService.getAll();
@@ -395,7 +441,9 @@ async function broadcastAllStations(io, stationStateService) {
 
 function emitError(socket, callback, message, details) {
   const errorPayload = { error: message };
-  if (details) errorPayload.details = details;
+  if (details) {
+    errorPayload.details = details;
+  }
 
   if (typeof callback === 'function') {
     callback(errorPayload);

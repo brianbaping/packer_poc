@@ -17,7 +17,12 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pg from 'pg';
 import { createTestApp, loginUser } from './helpers/test-app.js';
-import { createSocketClient, emitAndWait, waitForEvent, disconnectSocket } from './helpers/ws-client.js';
+import {
+  createSocketClient,
+  emitAndWait,
+  waitForEvent,
+  disconnectSocket,
+} from './helpers/ws-client.js';
 import { TEST_USERS } from './helpers/seed.js';
 
 describe('Integration: WebSocket Session Lifecycle', () => {
@@ -30,24 +35,28 @@ describe('Integration: WebSocket Session Lifecycle', () => {
   }, 30000);
 
   afterAll(async () => {
-    if (testApp) await testApp.close();
-    if (pool) await pool.end();
+    if (testApp) {
+      await testApp.close();
+    }
+    if (pool) {
+      await pool.end();
+    }
   });
 
   it('should reject WebSocket connection without a token', async () => {
     const { baseUrl } = testApp;
 
-    await expect(
-      createSocketClient(baseUrl, undefined)
-    ).rejects.toThrow(/Authentication failed|connect_error/i);
+    await expect(createSocketClient(baseUrl, undefined)).rejects.toThrow(
+      /Authentication failed|connect_error/i
+    );
   });
 
   it('should reject WebSocket connection with an invalid token', async () => {
     const { baseUrl } = testApp;
 
-    await expect(
-      createSocketClient(baseUrl, 'invalid.jwt.token')
-    ).rejects.toThrow(/Authentication failed|connect_error/i);
+    await expect(createSocketClient(baseUrl, 'invalid.jwt.token')).rejects.toThrow(
+      /Authentication failed|connect_error/i
+    );
   });
 
   it('should complete register-station -> status-update -> disconnect lifecycle', async () => {

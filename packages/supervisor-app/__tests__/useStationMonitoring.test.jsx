@@ -35,18 +35,14 @@ describe('useStationMonitoring', () => {
   it('should subscribe to all-stations event', () => {
     renderHook(() => useStationMonitoring());
 
-    const allStationsCalls = mockOn.mock.calls.filter(
-      ([event]) => event === 'all-stations',
-    );
+    const allStationsCalls = mockOn.mock.calls.filter(([event]) => event === 'all-stations');
     expect(allStationsCalls.length).toBeGreaterThanOrEqual(1);
   });
 
   it('should request initial station list on connect', () => {
     renderHook(() => useStationMonitoring());
 
-    const getAllCalls = mockEmit.mock.calls.filter(
-      ([event]) => event === 'get-all-stations',
-    );
+    const getAllCalls = mockEmit.mock.calls.filter(([event]) => event === 'get-all-stations');
     expect(getAllCalls.length).toBeGreaterThanOrEqual(1);
   });
 

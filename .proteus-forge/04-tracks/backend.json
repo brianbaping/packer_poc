@@ -53,9 +53,7 @@
     ],
     "sharedPatterns": "Configuration is always loaded from ConfigurationService (server/config/app-config.js) via get(key, defaultValue) — never read process.env directly in service or route files. All services use constructor-based dependency injection; never import singletons directly. Structured logging via pino (server/observability/logger.js) — use child loggers with relevant bindings. Express routes return structured JSON errors: { error: string, message?: string, details?: any }. All route handlers are protected by authenticate() middleware then authorize(...roles) as needed — health and error-report routes are the only exceptions. Zod schemas validate all request bodies; use validateBody(schema) middleware factory from validation.middleware.js. bcrypt operations are async (bcrypt.compare not bcrypt.compareSync) to avoid blocking the event loop. JWT access tokens: 15min TTL, HS256, claims include sub/username/roles/workstationId. Refresh tokens: 8hr, stored as bcrypt hash in refresh_tokens table. Redis denylist for revoked JTI values. Socket.IO uses websocket-auth.middleware.js on the connection handshake. Zod validates all Socket.IO event payloads. All fire-and-forget operations (audit logging, dead-letter writes) catch and log errors internally — never propagate. Server bootstrap (task-028) is the final integration task; it depends on every other backend task.",
     "fileOwnershipMap": {
-      "task-003": [
-        "server/config/"
-      ],
+      "task-003": ["server/config/"],
       "task-011": [
         "server/services/fcm-token.service.js",
         "server/services/__tests__/fcm-token.service.test.js"
@@ -106,14 +104,8 @@
         "server/services/health.service.js",
         "server/routes/__tests__/health.routes.test.js"
       ],
-      "task-021": [
-        "server/routes/users.routes.js",
-        "server/routes/__tests__/users.routes.test.js"
-      ],
-      "task-022": [
-        "server/routes/auth.routes.js",
-        "server/routes/__tests__/auth.routes.test.js"
-      ],
+      "task-021": ["server/routes/users.routes.js", "server/routes/__tests__/users.routes.test.js"],
+      "task-022": ["server/routes/auth.routes.js", "server/routes/__tests__/auth.routes.test.js"],
       "task-023": [
         "server/routes/reports.routes.js",
         "server/routes/__tests__/reports.routes.test.js"
@@ -140,9 +132,7 @@
         "server/observability/tracing.js",
         "server/observability/__tests__/"
       ],
-      "task-028": [
-        "server/server.js"
-      ]
+      "task-028": ["server/server.js"]
     }
   }
 }

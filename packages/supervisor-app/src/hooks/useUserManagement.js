@@ -17,6 +17,7 @@ export function useUserManagement({ isOpen, toast }) {
         setUsers(data);
       }
     } catch (err) {
+      // eslint-disable-next-line no-console
       console.error('Error fetching users:', err);
     } finally {
       setLoading(false);
@@ -52,7 +53,7 @@ export function useUserManagement({ isOpen, toast }) {
         return false;
       }
     },
-    [fetchUsers, toast],
+    [fetchUsers, toast]
   );
 
   const deleteUser = useCallback(
@@ -75,7 +76,7 @@ export function useUserManagement({ isOpen, toast }) {
         return false;
       }
     },
-    [fetchUsers, toast],
+    [fetchUsers, toast]
   );
 
   return {

@@ -63,7 +63,9 @@ class AzureAdTokenService {
   validateToken(token) {
     try {
       const parts = token.split('.');
-      if (parts.length !== 3) return false;
+      if (parts.length !== 3) {
+        return false;
+      }
       const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
       return payload.exp && payload.exp > Math.floor(Date.now() / 1000);
     } catch {
@@ -146,9 +148,15 @@ class AzureAdTokenService {
    */
   _isRetryable(err) {
     // Retry on 5xx or network errors
-    if (err.statusCode && err.statusCode >= 500) return true;
-    if (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND' || err.code === 'ETIMEDOUT') return true;
-    if (!err.statusCode) return true; // network error
+    if (err.statusCode && err.statusCode >= 500) {
+      return true;
+    }
+    if (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND' || err.code === 'ETIMEDOUT') {
+      return true;
+    }
+    if (!err.statusCode) {
+      return true;
+    } // network error
     return false;
   }
 

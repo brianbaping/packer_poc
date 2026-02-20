@@ -17,10 +17,10 @@ class RedisService {
     this._logger = logger || console;
     this._client = null;
     this._inMemory = !this._redisUrl;
-    this._store = new Map();        // in-memory key-value store
-    this._hashStore = new Map();    // in-memory hash store
-    this._setStore = new Map();     // in-memory set store
-    this._ttlTimers = new Map();    // TTL timers for in-memory mode
+    this._store = new Map(); // in-memory key-value store
+    this._hashStore = new Map(); // in-memory hash store
+    this._setStore = new Map(); // in-memory set store
+    this._ttlTimers = new Map(); // TTL timers for in-memory mode
   }
 
   /**
@@ -130,7 +130,7 @@ class RedisService {
   async hget(key, field) {
     if (this._inMemory) {
       const hash = this._hashStore.get(key);
-      return hash ? (hash.get(field) || null) : null;
+      return hash ? hash.get(field) || null : null;
     }
     return this._client.hget(key, field);
   }
@@ -164,7 +164,9 @@ class RedisService {
       const hash = this._hashStore.get(key);
       if (hash) {
         const deleted = hash.delete(field) ? 1 : 0;
-        if (hash.size === 0) this._hashStore.delete(key);
+        if (hash.size === 0) {
+          this._hashStore.delete(key);
+        }
         return deleted;
       }
       return 0;
@@ -180,7 +182,9 @@ class RedisService {
   async hgetall(key) {
     if (this._inMemory) {
       const hash = this._hashStore.get(key);
-      if (!hash || hash.size === 0) return null;
+      if (!hash || hash.size === 0) {
+        return null;
+      }
       const obj = {};
       for (const [field, value] of hash) {
         obj[field] = value;
@@ -234,7 +238,9 @@ class RedisService {
       const set = this._setStore.get(key);
       if (set) {
         const deleted = set.delete(member) ? 1 : 0;
-        if (set.size === 0) this._setStore.delete(key);
+        if (set.size === 0) {
+          this._setStore.delete(key);
+        }
         return deleted;
       }
       return 0;

@@ -9,11 +9,34 @@
       "name": "Backend Architecture",
       "specialist": "backend-designer",
       "implementsFeatures": [
-        "feat-001", "feat-002", "feat-004", "feat-005", "feat-006", "feat-007",
-        "feat-008", "feat-009", "feat-010", "feat-011", "feat-012", "feat-013",
-        "feat-014", "feat-030", "feat-200", "feat-210", "feat-220", "feat-230",
-        "feat-240", "feat-250", "feat-260", "feat-270", "feat-280", "feat-300",
-        "feat-310", "feat-320", "feat-400", "feat-410"
+        "feat-001",
+        "feat-002",
+        "feat-004",
+        "feat-005",
+        "feat-006",
+        "feat-007",
+        "feat-008",
+        "feat-009",
+        "feat-010",
+        "feat-011",
+        "feat-012",
+        "feat-013",
+        "feat-014",
+        "feat-030",
+        "feat-200",
+        "feat-210",
+        "feat-220",
+        "feat-230",
+        "feat-240",
+        "feat-250",
+        "feat-260",
+        "feat-270",
+        "feat-280",
+        "feat-300",
+        "feat-310",
+        "feat-320",
+        "feat-400",
+        "feat-410"
       ],
       "designFocus": "Service structure, Express API design, Socket.IO architecture, middleware pipeline, error handling, request validation, MES proxy design, notification service, session and time-tracking services. Address in-memory station state persistence and error reporting persistence."
     },
@@ -22,8 +45,16 @@
       "name": "Data Architecture",
       "specialist": "data-designer",
       "implementsFeatures": [
-        "feat-100", "feat-101", "feat-102", "feat-110", "feat-120", "feat-130",
-        "feat-140", "feat-150", "feat-160", "feat-890"
+        "feat-100",
+        "feat-101",
+        "feat-102",
+        "feat-110",
+        "feat-120",
+        "feat-130",
+        "feat-140",
+        "feat-150",
+        "feat-160",
+        "feat-890"
       ],
       "designFocus": "Database schema redesign for production PostgreSQL/Azure SQL, repository pattern, connection pooling, query optimization, data retention policies, migration strategy, schema registry improvements. Address missing data retention policy."
     },
@@ -32,10 +63,26 @@
       "name": "Frontend Architecture",
       "specialist": "frontend-designer",
       "implementsFeatures": [
-        "feat-500", "feat-510", "feat-520", "feat-530", "feat-540", "feat-550",
-        "feat-560", "feat-600", "feat-610", "feat-620", "feat-630", "feat-640",
-        "feat-700", "feat-710", "feat-720", "feat-730", "feat-740", "feat-750",
-        "feat-760", "feat-770"
+        "feat-500",
+        "feat-510",
+        "feat-520",
+        "feat-530",
+        "feat-540",
+        "feat-550",
+        "feat-560",
+        "feat-600",
+        "feat-610",
+        "feat-620",
+        "feat-630",
+        "feat-640",
+        "feat-700",
+        "feat-710",
+        "feat-720",
+        "feat-730",
+        "feat-740",
+        "feat-750",
+        "feat-760",
+        "feat-770"
       ],
       "designFocus": "React component architecture for packer and supervisor apps, shared library structure, state management with contexts and hooks, WebSocket client design, API client patterns, error boundary design, accessibility. Address frontend error persistence."
     },
@@ -44,7 +91,12 @@
       "name": "Security Architecture",
       "specialist": "security-designer",
       "implementsFeatures": [
-        "feat-003", "feat-005", "feat-013", "feat-300", "feat-350", "feat-360",
+        "feat-003",
+        "feat-005",
+        "feat-013",
+        "feat-300",
+        "feat-350",
+        "feat-360",
         "feat-015"
       ],
       "designFocus": "Authentication redesign with proper password hashing, CORS policy restriction, secrets management, Azure AD integration hardening, FCM credentials management, rate limiting strategy, input validation, authorization middleware. Address permissive CORS and hardcoded FCM project ID."
@@ -54,8 +106,15 @@
       "name": "Infrastructure & DevOps",
       "specialist": "infrastructure-designer",
       "implementsFeatures": [
-        "feat-800", "feat-810", "feat-820", "feat-830", "feat-840", "feat-850",
-        "feat-860", "feat-870", "feat-880"
+        "feat-800",
+        "feat-810",
+        "feat-820",
+        "feat-830",
+        "feat-840",
+        "feat-850",
+        "feat-860",
+        "feat-870",
+        "feat-880"
       ],
       "designFocus": "Docker build optimization, Kubernetes deployment hardening, CI/CD pipeline improvements, observability (structured logging, metrics, tracing), nginx configuration, environment management, test automation improvements. Address test coverage gaps and WebSocket event documentation."
     }

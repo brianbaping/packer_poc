@@ -2,13 +2,12 @@
  * Tests for StationCard component
  */
 import { describe, it, expect, vi } from 'vitest';
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 
 // Mock @packing/shared
 vi.mock('@packing/shared', () => ({
   formatDateTime: vi.fn((d) => d || ''),
-  formatStatus: vi.fn((s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Unknown'),
+  formatStatus: vi.fn((s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Unknown')),
 }));
 
 import StationCard from '../src/components/StationCard.jsx';

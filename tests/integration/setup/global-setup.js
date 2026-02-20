@@ -84,7 +84,11 @@ beforeAll(async () => {
 afterAll(async () => {
   // Stop containers
   const stops = [];
-  if (pgContainer) stops.push(pgContainer.stop());
-  if (redisContainer) stops.push(redisContainer.stop());
+  if (pgContainer) {
+    stops.push(pgContainer.stop());
+  }
+  if (redisContainer) {
+    stops.push(redisContainer.stop());
+  }
   await Promise.all(stops);
 }, 30000);

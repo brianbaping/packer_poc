@@ -18,10 +18,11 @@ class DatabaseService {
    * @param {string} databaseUrl - PostgreSQL connection string
    * @param {object} [logger] - pino-compatible logger instance
    */
-  constructor(databaseUrl, logger) {
+  constructor(databaseUrl, logger, PoolClass) {
     this._databaseUrl = databaseUrl;
     this._logger = logger || console;
     this._pool = null;
+    this._PoolClass = PoolClass || Pool;
   }
 
   /**
@@ -33,7 +34,7 @@ class DatabaseService {
     const baseDelay = 1000; // 1 second
     const maxDelay = 30000; // 30 seconds
 
-    this._pool = new Pool({
+    this._pool = new this._PoolClass({
       connectionString: this._databaseUrl,
       max: 20,
       min: 2,

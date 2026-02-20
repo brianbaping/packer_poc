@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { createTestApp, loginUser } from './helpers/test-app.js';
+import { createTestApp } from './helpers/test-app.js';
 import { TEST_USERS } from './helpers/seed.js';
 
 describe('Integration: Auth Flow', () => {
@@ -26,7 +26,9 @@ describe('Integration: Auth Flow', () => {
   }, 30000);
 
   afterAll(async () => {
-    if (testApp) await testApp.close();
+    if (testApp) {
+      await testApp.close();
+    }
   });
 
   it('should complete the full login -> refresh -> logout -> revoked cycle', async () => {
@@ -51,9 +53,7 @@ describe('Integration: Auth Flow', () => {
     const setCookieHeader = loginRes.headers['set-cookie'];
     expect(setCookieHeader).toBeDefined();
 
-    const refreshCookies = Array.isArray(setCookieHeader)
-      ? setCookieHeader
-      : [setCookieHeader];
+    const refreshCookies = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
 
     const refreshCookie = refreshCookies.find((c) => c.startsWith('refreshToken='));
     expect(refreshCookie).toBeDefined();
@@ -63,9 +63,7 @@ describe('Integration: Auth Flow', () => {
     const accessToken1 = loginRes.body.accessToken;
 
     // Verify the access token works for a protected route
-    const protectedRes = await request
-      .get('/health/ready')
-      .expect(200);
+    const protectedRes = await request.get('/health/ready').expect(200);
     expect(protectedRes.body.status).toBeDefined();
 
     // ---- Step 2: Refresh token ----
@@ -80,7 +78,7 @@ describe('Integration: Auth Flow', () => {
     expect(accessToken2).not.toBe(accessToken1);
 
     // The new access token should be usable
-    const apiRes = await request
+    const _apiRes = await request
       .get('/api/users')
       .set('Authorization', `Bearer ${accessToken2}`)
       .expect((res) => {
@@ -101,7 +99,7 @@ describe('Integration: Auth Flow', () => {
     // Get the new cookies from the refresh response
     const newCookies = refreshRes.headers['set-cookie'] || refreshCookies;
 
-    const logoutRes = await request
+    const _logoutRes = await request
       .post('/auth/logout')
       .set('Authorization', `Bearer ${accessToken2}`)
       .set('Cookie', Array.isArray(newCookies) ? newCookies : [newCookies])
@@ -150,10 +148,7 @@ describe('Integration: Auth Flow', () => {
   it('should return 400 when login body is missing username', async () => {
     const { request } = testApp;
 
-    const res = await request
-      .post('/auth/login')
-      .send({ password: 'somepassword' })
-      .expect(400);
+    const res = await request.post('/auth/login').send({ password: 'somepassword' }).expect(400);
 
     expect(res.body).toHaveProperty('error');
   });

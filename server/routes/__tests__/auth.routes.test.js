@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const request = require('supertest');
@@ -63,9 +60,7 @@ describe('Authentication Routes', () => {
     });
 
     it('returns 400 with missing username', async () => {
-      const res = await request(app)
-        .post('/auth/login')
-        .send({ password: 'abc123' });
+      const res = await request(app).post('/auth/login').send({ password: 'abc123' });
 
       expect(res.status).toBe(400);
       expect(res.body.error).toBe('Validation Error');

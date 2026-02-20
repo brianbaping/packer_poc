@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach, afterEach } = require('vitest');
 const express = require('express');
 const request = require('supertest');
 const createMesProxyRoutes = require('../mes-proxy.routes');
@@ -31,8 +28,12 @@ describe('MES Proxy Routes', () => {
 
     mockConfig = {
       get: vi.fn((key) => {
-        if (key === 'MES_API_BASE_URL') return 'https://api.example.com';
-        if (key === 'MES_SUBSCRIPTION_KEY') return 'sub-key-123';
+        if (key === 'MES_API_BASE_URL') {
+          return 'https://api.example.com';
+        }
+        if (key === 'MES_SUBSCRIPTION_KEY') {
+          return 'sub-key-123';
+        }
         return undefined;
       }),
     };

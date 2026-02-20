@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, beforeEach } = require('vitest');
-
 describe('TimeTrackingService', () => {
   let TimeTrackingService;
   let service;
@@ -48,9 +44,7 @@ describe('TimeTrackingService', () => {
     });
 
     it('handles single-log entry (all time in that status until end)', () => {
-      const logs = [
-        { status: 'active', loggedAt: new Date('2026-01-15T08:00:00Z') },
-      ];
+      const logs = [{ status: 'active', loggedAt: new Date('2026-01-15T08:00:00Z') }];
       const endTime = new Date('2026-01-15T10:00:00Z');
 
       const result = service.calculateTimeBreakdown(logs, endTime);
@@ -103,9 +97,7 @@ describe('TimeTrackingService', () => {
     });
 
     it('handles needs-work status as out-of-work', () => {
-      const logs = [
-        { status: 'needs-work', loggedAt: new Date('2026-01-15T08:00:00Z') },
-      ];
+      const logs = [{ status: 'needs-work', loggedAt: new Date('2026-01-15T08:00:00Z') }];
       const endTime = new Date('2026-01-15T08:15:00Z');
 
       const result = service.calculateTimeBreakdown(logs, endTime);
@@ -113,9 +105,7 @@ describe('TimeTrackingService', () => {
     });
 
     it('rounds to 2 decimal places for NUMERIC(10,2) compatibility', () => {
-      const logs = [
-        { status: 'active', loggedAt: new Date('2026-01-15T08:00:00Z') },
-      ];
+      const logs = [{ status: 'active', loggedAt: new Date('2026-01-15T08:00:00Z') }];
       // 7 seconds = 0.116666... minutes -> should round to 0.12
       const endTime = new Date('2026-01-15T08:00:07Z');
 

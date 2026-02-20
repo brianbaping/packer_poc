@@ -33,9 +33,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
 
   /* Reporter */
-  reporter: process.env.CI
-    ? [['html', { open: 'never' }], ['list']]
-    : [['list']],
+  reporter: process.env.CI ? [['html', { open: 'never' }], ['list']] : [['list']],
 
   /* Shared settings for all projects */
   use: {

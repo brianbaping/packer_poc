@@ -1,7 +1,6 @@
 /**
  * ItemsTable — Displays items remaining on the current picklist.
  */
-import React from 'react';
 
 export default function ItemsTable({ items }) {
   if (!items || items.length === 0) {
@@ -34,7 +33,9 @@ export default function ItemsTable({ items }) {
                 <td style={tdStyle}>{item.serialNumber || '-'}</td>
                 <td style={tdStyle}>{item.orderQuantity}</td>
                 <td style={tdStyle}>{item.packedQuantity || 0}</td>
-                <td style={{ ...tdStyle, fontWeight: remaining > 0 ? 'bold' : 'normal' }}>{remaining}</td>
+                <td style={{ ...tdStyle, fontWeight: remaining > 0 ? 'bold' : 'normal' }}>
+                  {remaining}
+                </td>
               </tr>
             );
           })}
@@ -44,5 +45,10 @@ export default function ItemsTable({ items }) {
   );
 }
 
-const thStyle = { textAlign: 'left', padding: '8px 12px', borderBottom: '2px solid #cbd5e0', fontSize: 13 };
+const thStyle = {
+  textAlign: 'left',
+  padding: '8px 12px',
+  borderBottom: '2px solid #cbd5e0',
+  fontSize: 13,
+};
 const tdStyle = { padding: '6px 12px', fontSize: 13 };

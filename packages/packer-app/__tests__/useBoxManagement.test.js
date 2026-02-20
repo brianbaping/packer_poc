@@ -1,7 +1,7 @@
 /**
  * Tests for useBoxManagement (useReducer-based)
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useBoxManagement, boxReducer, initialState } from '../src/hooks/useBoxManagement.js';
 

@@ -13,7 +13,7 @@
   },
   "extends": ["eslint:recommended"],
   "rules": {
-    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
     "no-console": "warn",
     "prefer-const": "error",
     "no-var": "error",
@@ -27,12 +27,20 @@
       "env": {
         "jest": true
       },
+      "globals": {
+        "vi": "readonly"
+      },
       "rules": {
         "no-console": "off"
       }
     },
     {
       "files": ["packages/**/*.jsx", "packages/**/*.js"],
+      "plugins": ["react"],
+      "extends": ["plugin:react/jsx-runtime"],
+      "rules": {
+        "react/jsx-uses-vars": "error"
+      },
       "env": {
         "browser": true
       },

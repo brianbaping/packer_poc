@@ -1,7 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
-
 vi.mock('../../observability/logger', () => ({
   createChildLogger: () => ({
     info: vi.fn(),
@@ -100,18 +96,19 @@ describe('SecurityAuditService', () => {
 
       await new Promise((r) => setTimeout(r, 10));
 
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('INSERT'),
-        [AUDIT_EVENT_TYPES.RATE_LIMIT_HIT, null, null, null, null]
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('INSERT'), [
+        AUDIT_EVENT_TYPES.RATE_LIMIT_HIT,
+        null,
+        null,
+        null,
+        null,
+      ]);
     });
   });
 
   describe('getAuditLogs()', () => {
     it('returns paginated results ordered by occurred_at DESC', async () => {
-      const mockRows = [
-        { id: '1', event_type: 'LOGIN_SUCCESS', occurred_at: '2026-01-01' },
-      ];
+      const mockRows = [{ id: '1', event_type: 'LOGIN_SUCCESS', occurred_at: '2026-01-01' }];
       mockDb.query
         .mockResolvedValueOnce({ rows: [{ total: 1 }] })
         .mockResolvedValueOnce({ rows: mockRows });
@@ -126,7 +123,9 @@ describe('SecurityAuditService', () => {
     });
 
     it('applies all filters when provided', async () => {
-      mockDb.query.mockResolvedValueOnce({ rows: [{ total: 0 }] }).mockResolvedValueOnce({ rows: [] });
+      mockDb.query
+        .mockResolvedValueOnce({ rows: [{ total: 0 }] })
+        .mockResolvedValueOnce({ rows: [] });
 
       await service.getAuditLogs({
         eventType: 'LOGIN_FAILURE',
@@ -145,7 +144,9 @@ describe('SecurityAuditService', () => {
     });
 
     it('defaults to limit 50 offset 0', async () => {
-      mockDb.query.mockResolvedValueOnce({ rows: [{ total: 0 }] }).mockResolvedValueOnce({ rows: [] });
+      mockDb.query
+        .mockResolvedValueOnce({ rows: [{ total: 0 }] })
+        .mockResolvedValueOnce({ rows: [] });
 
       await service.getAuditLogs();
 

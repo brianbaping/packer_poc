@@ -147,7 +147,9 @@ class SessionService {
           itemsPacked: session.items_packed || 0,
           boxesPacked: session.boxes_packed || 0,
         });
-        if (ok) closed++;
+        if (ok) {
+          closed++;
+        }
       }
 
       log.info({ closed, total: unclosed.length }, 'Unclosed session cleanup complete');

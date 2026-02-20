@@ -3,7 +3,7 @@
  *
  * Uses React.lazy for all modals.
  */
-import React, { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useSupervisorSession } from '../hooks/useSupervisorSession.js';
 import { useStationMonitoring } from '../hooks/useStationMonitoring.js';
 import { useUserManagement } from '../hooks/useUserManagement.js';
@@ -41,7 +41,16 @@ export default function Dashboard() {
   return (
     <div className="supervisor-dashboard" style={{ padding: 16 }}>
       {/* Header */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingBottom: 8, borderBottom: '1px solid #e2e8f0' }}>
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 16,
+          paddingBottom: 8,
+          borderBottom: '1px solid #e2e8f0',
+        }}
+      >
         <div>
           <h1 style={{ margin: 0, fontSize: 20 }}>Supervisor Dashboard</h1>
           <span style={{ fontSize: 13, color: '#718096' }}>
@@ -49,27 +58,54 @@ export default function Dashboard() {
             <span style={{ color: session.connected ? '#38a169' : '#e53e3e' }}>
               {session.connected ? 'Connected' : 'Disconnected'}
             </span>
-            {' | '}{monitoring.stations.length} stations
+            {' | '}
+            {monitoring.stations.length} stations
           </span>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={() => setShowAnalytics(true)} style={btnStyle}>Analytics</button>
-          <button onClick={() => setShowUsers(true)} style={btnStyle}>Users</button>
-          <button onClick={monitoring.refreshStations} style={btnStyle}>Refresh</button>
-          <button onClick={session.logout} style={{ ...btnStyle, backgroundColor: '#e53e3e', color: 'white' }}>Logout</button>
+          <button onClick={() => setShowAnalytics(true)} style={btnStyle}>
+            Analytics
+          </button>
+          <button onClick={() => setShowUsers(true)} style={btnStyle}>
+            Users
+          </button>
+          <button onClick={monitoring.refreshStations} style={btnStyle}>
+            Refresh
+          </button>
+          <button
+            onClick={session.logout}
+            style={{ ...btnStyle, backgroundColor: '#e53e3e', color: 'white' }}
+          >
+            Logout
+          </button>
         </div>
       </header>
 
       {/* Help Banner */}
       {helpStations.length > 0 && (
-        <div style={{ padding: 12, marginBottom: 16, backgroundColor: '#fff5f5', border: '1px solid #fed7d7', borderRadius: 8 }}>
+        <div
+          style={{
+            padding: 12,
+            marginBottom: 16,
+            backgroundColor: '#fff5f5',
+            border: '1px solid #fed7d7',
+            borderRadius: 8,
+          }}
+        >
           <strong style={{ color: '#c53030' }}>Help Needed:</strong>{' '}
           {helpStations.map((s) => s.displayName || s.username).join(', ')}
         </div>
       )}
 
       {/* Station Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16, marginBottom: 24 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+          gap: 16,
+          marginBottom: 24,
+        }}
+      >
         {monitoring.stations.map((station) => (
           <StationCard
             key={station.stationId || station.username}
@@ -125,12 +161,15 @@ export default function Dashboard() {
             onClose={() => setShowUsers(false)}
           />
         )}
-        {showAnalytics && (
-          <AnalyticsModal onClose={() => setShowAnalytics(false)} />
-        )}
+        {showAnalytics && <AnalyticsModal onClose={() => setShowAnalytics(false)} />}
       </Suspense>
     </div>
   );
 }
 
-const btnStyle = { padding: '6px 12px', cursor: 'pointer', borderRadius: 4, border: '1px solid #cbd5e0' };
+const btnStyle = {
+  padding: '6px 12px',
+  cursor: 'pointer',
+  borderRadius: 4,
+  border: '1px solid #cbd5e0',
+};

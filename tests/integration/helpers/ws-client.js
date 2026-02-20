@@ -98,7 +98,9 @@ export function waitForEvent(socket, event, timeoutMs = 5000) {
  * @returns {Promise<void>}
  */
 export async function disconnectSocket(socket) {
-  if (!socket || !socket.connected) return;
+  if (!socket || !socket.connected) {
+    return;
+  }
 
   return new Promise((resolve) => {
     socket.on('disconnect', () => resolve());

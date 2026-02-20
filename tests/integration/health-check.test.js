@@ -24,15 +24,15 @@ describe('Integration: Health Checks', () => {
   }, 30000);
 
   afterAll(async () => {
-    if (testApp) await testApp.close();
+    if (testApp) {
+      await testApp.close();
+    }
   });
 
   it('GET /health/live should always return 200', async () => {
     const { request } = testApp;
 
-    const res = await request
-      .get('/health/live')
-      .expect(200);
+    const res = await request.get('/health/live').expect(200);
 
     expect(res.body).toHaveProperty('status');
     expect(res.body.status).toBe('ok');
@@ -41,9 +41,7 @@ describe('Integration: Health Checks', () => {
   it('GET /health/ready should return 200 when DB and Redis are healthy', async () => {
     const { request } = testApp;
 
-    const res = await request
-      .get('/health/ready')
-      .expect(200);
+    const res = await request.get('/health/ready').expect(200);
 
     expect(res.body).toHaveProperty('status');
     // Ready implies all checks pass
@@ -53,9 +51,7 @@ describe('Integration: Health Checks', () => {
   it('GET /health should return overall status with uptime', async () => {
     const { request } = testApp;
 
-    const res = await request
-      .get('/health')
-      .expect(200);
+    const res = await request.get('/health').expect(200);
 
     expect(res.body).toHaveProperty('status');
     expect(res.body.status).toBe('ok');
@@ -82,9 +78,7 @@ describe('Integration: Health Checks', () => {
   it('GET /health/ready response should include check details', async () => {
     const { request } = testApp;
 
-    const res = await request
-      .get('/health/ready')
-      .expect(200);
+    const res = await request.get('/health/ready').expect(200);
 
     // The response may include check breakdowns
     if (res.body.checks) {

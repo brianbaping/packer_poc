@@ -32,9 +32,10 @@ class TimeTrackingService {
 
     for (let i = 0; i < statusLogs.length; i++) {
       const currentMs = this._toMs(statusLogs[i].loggedAt || statusLogs[i].logged_at);
-      const nextMs = i < statusLogs.length - 1
-        ? this._toMs(statusLogs[i + 1].loggedAt || statusLogs[i + 1].logged_at)
-        : endMs;
+      const nextMs =
+        i < statusLogs.length - 1
+          ? this._toMs(statusLogs[i + 1].loggedAt || statusLogs[i + 1].logged_at)
+          : endMs;
 
       const minutes = Math.max(0, (nextMs - currentMs) / 60000);
       const status = statusLogs[i].status;

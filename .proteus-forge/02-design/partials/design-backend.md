@@ -78,21 +78,22 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
 
 ### 2.1 Health Check Endpoints (feat-004)
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/health` | Overall health status with database connectivity, service account status, FCM configuration |
-| GET | `/health/ready` | Kubernetes readiness probe -- returns 200 if database is connected, 503 otherwise |
-| GET | `/health/live` | Kubernetes liveness probe -- always returns 200 |
+| Method | Path            | Description                                                                                 |
+| ------ | --------------- | ------------------------------------------------------------------------------------------- |
+| GET    | `/health`       | Overall health status with database connectivity, service account status, FCM configuration |
+| GET    | `/health/ready` | Kubernetes readiness probe -- returns 200 if database is connected, 503 otherwise           |
+| GET    | `/health/live`  | Kubernetes liveness probe -- always returns 200                                             |
 
 **Production Enhancement:** The `/health` endpoint additionally reports Redis connectivity status and returns a structured JSON body with version info, uptime, and dependency health checks.
 
 ### 2.2 Authentication Endpoints (feat-005)
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/auth/login` | Authenticate user by username, return user object with parsed roles |
+| Method | Path          | Description                                                         |
+| ------ | ------------- | ------------------------------------------------------------------- |
+| POST   | `/auth/login` | Authenticate user by username, return user object with parsed roles |
 
 **Request Validation (Zod):**
+
 ```
 { username: z.string().min(1).max(255), workstationId: z.string().optional() }
 ```
@@ -100,6 +101,7 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
 **Rate Limiting:** 5 attempts per 15 minutes per IP (existing behavior, preserved).
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -116,14 +118,15 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
 
 ### 2.3 User Management Endpoints (feat-006)
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/users` | List all users with parsed roles |
-| POST | `/api/users` | Create new user (rate limited: 10/hour/IP) |
-| PUT | `/api/users/:userId` | Update user by ID |
-| DELETE | `/api/users/:userId` | Delete user by ID |
+| Method | Path                 | Description                                |
+| ------ | -------------------- | ------------------------------------------ |
+| GET    | `/api/users`         | List all users with parsed roles           |
+| POST   | `/api/users`         | Create new user (rate limited: 10/hour/IP) |
+| PUT    | `/api/users/:userId` | Update user by ID                          |
+| DELETE | `/api/users/:userId` | Delete user by ID                          |
 
 **Request Validation (Zod) for POST/PUT:**
+
 ```
 {
   username: z.string().min(1).max(255),
@@ -137,14 +140,15 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
 
 ### 2.4 Report Endpoints (feat-007, feat-008)
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/reports/daily-summary` | Daily productivity summary grouped by packer |
-| GET | `/api/reports/packer-history` | Per-session history for a specific packer |
-| GET | `/api/reports/packers` | Distinct packer name list |
-| GET | `/api/reports/date-range-summary` | Multi-day aggregate summary |
+| Method | Path                              | Description                                  |
+| ------ | --------------------------------- | -------------------------------------------- |
+| GET    | `/api/reports/daily-summary`      | Daily productivity summary grouped by packer |
+| GET    | `/api/reports/packer-history`     | Per-session history for a specific packer    |
+| GET    | `/api/reports/packers`            | Distinct packer name list                    |
+| GET    | `/api/reports/date-range-summary` | Multi-day aggregate summary                  |
 
 **Query Parameter Validation:**
+
 - `daily-summary`: `{ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }`
 - `packer-history`: `{ packerName: z.string().min(1), startDate: z.string().optional(), endDate: z.string().optional() }`
 - `date-range-summary`: `{ startDate: z.string().optional(), endDate: z.string().optional() }`
@@ -153,15 +157,17 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
 
 ### 2.5 Log Endpoints (feat-009, feat-010, feat-011)
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/api/logs/api` | Store frontend API call performance log |
-| GET | `/api/logs/api` | Retrieve API logs with date/station filters and pagination |
-| POST | `/api/logs/activity` | Store frontend activity log |
-| GET | `/api/logs/activity` | Retrieve activity logs with multi-dimensional filters |
+| Method | Path                 | Description                                                |
+| ------ | -------------------- | ---------------------------------------------------------- |
+| POST   | `/api/logs/api`      | Store frontend API call performance log                    |
+| GET    | `/api/logs/api`      | Retrieve API logs with date/station filters and pagination |
+| POST   | `/api/logs/activity` | Store frontend activity log                                |
+| GET    | `/api/logs/activity` | Retrieve activity logs with multi-dimensional filters      |
 
 **Request Validation:**
+
 - POST `/api/logs/api`:
+
 ```
 {
   timestamp: z.string().optional(),
@@ -176,7 +182,9 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
   errorMessage: z.string().nullable().optional()
 }
 ```
+
 - GET `/api/logs/api`:
+
 ```
 {
   startDate: z.string().optional(),
@@ -186,7 +194,9 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
   offset: z.coerce.number().int().min(0).default(0)
 }
 ```
+
 - POST `/api/logs/activity`:
+
 ```
 {
   username: z.string().min(1),
@@ -203,11 +213,12 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
 
 ### 2.6 Error Reporting Endpoint (feat-012)
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/report-issue` | Frontend error report with notification |
+| Method | Path            | Description                             |
+| ------ | --------------- | --------------------------------------- |
+| POST   | `/report-issue` | Frontend error report with notification |
 
 **Request Validation:**
+
 ```
 {
   source: z.string().min(1),
@@ -222,25 +233,27 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
 ```
 
 **Production Enhancement (addresses known issue):** Error reports are now **persisted to the database** via a new `ErrorReports` table and `ErrorReportRepository`, not just logged to console. The `ErrorReportService` handles:
+
 1. Persisting the error report to the database.
 2. Attempting to send an FCM notification.
 3. Returning a consolidated response indicating persistence and notification status.
 
 ### 2.7 Azure AD Token Endpoint (feat-013)
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/azure-token` | Fetch cached Azure AD access token for frontend use |
+| Method | Path               | Description                                         |
+| ------ | ------------------ | --------------------------------------------------- |
+| GET    | `/api/azure-token` | Fetch cached Azure AD access token for frontend use |
 
 **Production Enhancement:** This endpoint is guarded by an internal-only middleware or network policy. The token is never returned raw to external clients -- only to authenticated frontend sessions making proxied API calls.
 
 ### 2.8 MES API Proxy (feat-014)
 
-| Method | Path | Description |
-|--------|------|-------------|
-| ALL | `/api/services/*` | Proxy all methods to external MES API with Bearer token and subscription key injection |
+| Method | Path              | Description                                                                            |
+| ------ | ----------------- | -------------------------------------------------------------------------------------- |
+| ALL    | `/api/services/*` | Proxy all methods to external MES API with Bearer token and subscription key injection |
 
 **Production Enhancement:** Replace raw `https.request` with a proper HTTP client (e.g., `undici` or `node-fetch`) with:
+
 - Configurable timeout (default 30s).
 - Retry logic for transient failures (503, network errors) with exponential backoff.
 - Request/response logging for audit trail.
@@ -254,6 +267,7 @@ All REST endpoints are prefixed according to their domain. The existing URL stru
 ### 3.1 Server Initialization (feat-200)
 
 The Socket.IO server attaches to the same HTTP server as Express, sharing port 3002. In production:
+
 - CORS is restricted to known frontend origins (coordinated with design-security).
 - The Socket.IO adapter is configured to use **Redis adapter** (`@socket.io/redis-adapter`) for multi-pod horizontal scaling.
 - Connection authentication middleware validates that connecting clients present a valid session token.
@@ -264,28 +278,28 @@ All events are formally documented with typed schemas. Event name constants are 
 
 #### Client-to-Server Events
 
-| Event | Payload Schema | Handler | Description |
-|-------|---------------|---------|-------------|
-| `register-station` | `{ stationId: string, currentUser: string, userRole: string, computerName?: string }` | `handleRegisterStation` | Register a station with user context; creates DB session for packers |
-| `station-status` | `{ stationId?: string, status: string, itemsPacked: number, boxesPacked: number, picklistsLoaded?: number, ...any }` | `handleStationStatus` | Update station metrics and status; calculates items/min |
-| `request-help` | `{ message: string }` | `handleRequestHelp` | Packer requests help; sets needsHelp flag and broadcasts |
-| `clear-help` | `{ username: string }` | `handleClearHelp` | Supervisor clears a help request |
-| `maintenance` | `{ stationId: string, maintenance: boolean }` | `handleMaintenance` | Toggle maintenance status on a station |
-| `out-of-work` | `{ stationId: string, outOfWork: boolean }` | `handleOutOfWork` | Toggle out-of-work/needs-work status |
-| `supervisor-message` | `{ username: string, message: string, from: string, timestamp: string }` | `handleSupervisorMessage` | Supervisor sends direct message to a packer |
-| `acknowledge-message` | `{ stationId: string }` | `handleAcknowledgeMessage` | Packer acknowledges receipt of supervisor message |
-| `get-all-stations` | (none) | `handleGetAllStations` | Request current state of all stations |
-| `get-all-sessions` | (none) | `handleGetAllSessions` | Backward-compatible alias for get-all-stations |
+| Event                 | Payload Schema                                                                                                       | Handler                    | Description                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------- |
+| `register-station`    | `{ stationId: string, currentUser: string, userRole: string, computerName?: string }`                                | `handleRegisterStation`    | Register a station with user context; creates DB session for packers |
+| `station-status`      | `{ stationId?: string, status: string, itemsPacked: number, boxesPacked: number, picklistsLoaded?: number, ...any }` | `handleStationStatus`      | Update station metrics and status; calculates items/min              |
+| `request-help`        | `{ message: string }`                                                                                                | `handleRequestHelp`        | Packer requests help; sets needsHelp flag and broadcasts             |
+| `clear-help`          | `{ username: string }`                                                                                               | `handleClearHelp`          | Supervisor clears a help request                                     |
+| `maintenance`         | `{ stationId: string, maintenance: boolean }`                                                                        | `handleMaintenance`        | Toggle maintenance status on a station                               |
+| `out-of-work`         | `{ stationId: string, outOfWork: boolean }`                                                                          | `handleOutOfWork`          | Toggle out-of-work/needs-work status                                 |
+| `supervisor-message`  | `{ username: string, message: string, from: string, timestamp: string }`                                             | `handleSupervisorMessage`  | Supervisor sends direct message to a packer                          |
+| `acknowledge-message` | `{ stationId: string }`                                                                                              | `handleAcknowledgeMessage` | Packer acknowledges receipt of supervisor message                    |
+| `get-all-stations`    | (none)                                                                                                               | `handleGetAllStations`     | Request current state of all stations                                |
+| `get-all-sessions`    | (none)                                                                                                               | `handleGetAllSessions`     | Backward-compatible alias for get-all-stations                       |
 
 #### Server-to-Client Events
 
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `station-update` | `StationData[]` | Full station state array broadcast to all clients on any state change |
-| `help-request` | `{ stationId, username, message, timestamp }` | Targeted help request notification |
-| `supervisor-message` | `{ from, message, timestamp }` | Direct message sent to a specific packer socket |
-| `login-blocked` | `{ message, existingStationId }` | Sent when a packer attempts multi-login |
-| `error` | `{ message }` | Error notification to the connecting client |
+| Event                | Payload                                       | Description                                                           |
+| -------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
+| `station-update`     | `StationData[]`                               | Full station state array broadcast to all clients on any state change |
+| `help-request`       | `{ stationId, username, message, timestamp }` | Targeted help request notification                                    |
+| `supervisor-message` | `{ from, message, timestamp }`                | Direct message sent to a specific packer socket                       |
+| `login-blocked`      | `{ message, existingStationId }`              | Sent when a packer attempts multi-login                               |
+| `error`              | `{ message }`                                 | Error notification to the connecting client                           |
 
 #### Server-to-Client Error Events
 
@@ -319,6 +333,7 @@ The Express middleware pipeline is ordered as follows:
 ### 4.2 Error Handler Middleware (feat-002)
 
 The production error handler:
+
 - Distinguishes between operational errors (expected, user-facing) and programmer errors (unexpected).
 - Logs programmer errors with full stack traces to structured logs.
 - Returns a sanitized error response to the client (no stack traces, no internal details).
@@ -338,6 +353,7 @@ router.get('/daily-summary', validate(dailySummaryQuerySchema, 'query'), async (
 ### 4.4 Request Logger Middleware
 
 Every request is assigned a unique correlation ID (`X-Correlation-ID` header or generated UUID). The middleware logs:
+
 - Request: method, URL, correlation ID, client IP, user agent.
 - Response: status code, duration, correlation ID.
 
@@ -350,6 +366,7 @@ Logs are emitted in structured JSON format for ingestion by observability tools 
 ### 5.1 UserService (feat-300)
 
 Wraps the `UserRepository` with business logic:
+
 - `authenticate(username)` -- lookup by username, return user or null.
 - `createUser(data)` -- validate uniqueness, create, return ID.
 - `updateUser(id, data)` -- verify existence, update fields.
@@ -362,6 +379,7 @@ Wraps the `UserRepository` with business logic:
 ### 5.2 SessionService (feat-310)
 
 Manages the work session lifecycle:
+
 - `startSession(userId, packerName, stationId, role)` -- creates session record and initial status log.
 - `closeSession(sessionId, itemsPacked, boxesPacked)` -- calculates time tracking via `TimeTrackingService`, saves final metrics.
 - `saveSnapshot(...)` -- periodic snapshot of packer productivity.
@@ -373,6 +391,7 @@ Manages the work session lifecycle:
 ### 5.3 TimeTrackingService (feat-320)
 
 Calculates session time breakdowns from status log transitions:
+
 - Parses timestamps across SQLite string format, PostgreSQL Date objects, and Azure SQL datetime types.
 - Accumulates time by status category: `active`, `maintenance`, `needs-work`.
 - Provides both final (session close) and real-time (heartbeat) calculations.
@@ -382,10 +401,12 @@ Calculates session time breakdowns from status log transitions:
 ### 5.4 NotificationService (feat-400, feat-410)
 
 Dispatches Firebase Cloud Messaging notifications:
+
 - `sendNotification(title, body, topicOrToken)` -- core send method.
 - Template methods: `notifyItemScanned`, `notifyBoxClosed`, `notifyStatusChange`, `notifySessionEvent`.
 
 **Production enhancements:**
+
 1. **FCM project ID from environment:** Replace hardcoded `packing-app-b4806` with `process.env.FCM_PROJECT_ID`.
 2. **Retry with backoff:** On transient FCM failures (429, 500, 503), retry up to 3 times with exponential backoff.
 3. **Dead letter logging:** Failed notifications after retries are logged to the database for later inspection.
@@ -413,6 +434,7 @@ class StationStateService {
 ```
 
 **Design decisions:**
+
 - Each station is stored as a Redis hash under key `station:{stationId}`.
 - A Redis set `stations:active` maintains the list of active station IDs for efficient `getAll()`.
 - Station data has a TTL of 24 hours (auto-cleanup for abandoned stations).
@@ -460,11 +482,31 @@ class AppError extends Error {
   }
 }
 
-class NotFoundError extends AppError { constructor(msg) { super(msg, 404, 'NOT_FOUND'); } }
-class ConflictError extends AppError { constructor(msg) { super(msg, 409, 'CONFLICT'); } }
-class ValidationError extends AppError { constructor(msg) { super(msg, 400, 'VALIDATION_ERROR'); } }
-class UnauthorizedError extends AppError { constructor(msg) { super(msg, 401, 'UNAUTHORIZED'); } }
-class ServiceUnavailableError extends AppError { constructor(msg) { super(msg, 503, 'SERVICE_UNAVAILABLE'); } }
+class NotFoundError extends AppError {
+  constructor(msg) {
+    super(msg, 404, 'NOT_FOUND');
+  }
+}
+class ConflictError extends AppError {
+  constructor(msg) {
+    super(msg, 409, 'CONFLICT');
+  }
+}
+class ValidationError extends AppError {
+  constructor(msg) {
+    super(msg, 400, 'VALIDATION_ERROR');
+  }
+}
+class UnauthorizedError extends AppError {
+  constructor(msg) {
+    super(msg, 401, 'UNAUTHORIZED');
+  }
+}
+class ServiceUnavailableError extends AppError {
+  constructor(msg) {
+    super(msg, 503, 'SERVICE_UNAVAILABLE');
+  }
+}
 ```
 
 ### 6.2 Error Response Format
@@ -476,9 +518,7 @@ All error responses follow a consistent shape:
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Username is required",
-    "details": [
-      { "field": "username", "message": "Required" }
-    ],
+    "details": [{ "field": "username", "message": "Required" }],
     "correlationId": "abc-123-def"
   }
 }
@@ -495,6 +535,7 @@ All error responses follow a consistent shape:
 ### 6.4 Graceful Shutdown
 
 On SIGTERM/SIGINT:
+
 1. Stop accepting new connections.
 2. Close all Socket.IO connections with a `server-shutdown` event.
 3. Close unclosed sessions (save final metrics).
@@ -509,6 +550,7 @@ On SIGTERM/SIGINT:
 ### 7.1 Problem Statement
 
 The POC stores all station state in a JavaScript `Map` (`this.stationData`). This means:
+
 - On pod restart, all station state is lost.
 - Horizontal scaling is impossible because each pod has its own state.
 - There is no audit trail of station state transitions.
@@ -590,6 +632,7 @@ In the POC, every state change broadcasts the entire station array to all client
 ### 8.2 FCM Token Lifecycle
 
 The `FcmTokenService` manages Google OAuth tokens:
+
 1. Creates a JWT signed with the Firebase service account private key (RS256).
 2. Exchanges the JWT for an access token via `oauth2.googleapis.com/token`.
 3. Caches the token for 55 minutes (tokens are valid for 60 minutes).
@@ -611,9 +654,12 @@ The template methods (`notifyItemScanned`, `notifyBoxClosed`, `notifyStatusChang
 ```javascript
 const NOTIFICATION_TEMPLATES = {
   'item-scanned': { title: 'Item Scanned', body: 'Item {itemNumber} scanned at {stationId}' },
-  'box-closed': { title: 'Box Closed', body: 'Box #{boxNumber} closed with {itemCount} items at {stationId}' },
+  'box-closed': {
+    title: 'Box Closed',
+    body: 'Box #{boxNumber} closed with {itemCount} items at {stationId}',
+  },
   'status-change': { title: 'Status Update', body: '{stationId} ({packerName}) {statusMessage}' },
-  'session-event': { title: 'Session Event', body: '{packerName} {eventMessage}' }
+  'session-event': { title: 'Session Event', body: '{packerName} {eventMessage}' },
 };
 ```
 
@@ -622,18 +668,21 @@ const NOTIFICATION_TEMPLATES = {
 ## 9. Cross-Domain Dependencies
 
 ### 9.1 Data Domain (design-data)
+
 - Backend services depend on repository interfaces defined by the data domain.
 - The new `ErrorReports` entity and `ErrorReportRepository` must be coordinated with the data schema design.
 - The `StationStateService` Redis data model should be documented in the data domain.
 - Database connection pooling configuration (max connections, timeouts) should be aligned with infrastructure capacity.
 
 ### 9.2 Frontend Domain (design-frontend)
+
 - REST API contracts (request/response schemas) defined here are the source of truth for frontend API clients.
 - Socket.IO event contracts (event names, payload schemas) are shared via `packages/shared/src/websocket/`.
 - The `station-update` broadcast payload shape must be agreed upon between backend and frontend.
 - Error response format (`{ error: { code, message, details, correlationId } }`) is consumed by frontend error handling.
 
 ### 9.3 Security Domain (design-security)
+
 - CORS origin allowlist configuration.
 - Rate limiting thresholds and windowing.
 - Azure AD token proxy access controls.
@@ -641,6 +690,7 @@ const NOTIFICATION_TEMPLATES = {
 - Service account credential management (Kubernetes secrets).
 
 ### 9.4 Infrastructure Domain (design-infrastructure)
+
 - Health check endpoint contract for Kubernetes probes.
 - Redis deployment (single instance for dev, Redis Sentinel or Azure Cache for Redis in production).
 - Structured logging format for log aggregation.
@@ -652,17 +702,17 @@ const NOTIFICATION_TEMPLATES = {
 
 ## 10. Summary of Production Enhancements Over POC
 
-| Area | POC Behavior | Production Enhancement |
-|------|-------------|----------------------|
-| CORS | Allow all origins (`*`) | Allowlisted origins via `CORS_ORIGINS` env var |
-| Station state | In-memory `Map` | Redis-backed with TTL and multi-pod support |
-| Error reports | Console.log only | Persisted to `ErrorReports` database table |
-| WebSocket events | Undocumented contracts | Zod-validated schemas for all events |
-| Request validation | Manual/inconsistent | Zod schemas on all REST endpoints |
-| Error handling | `res.status(500).json({error})` | Typed errors, centralized handler, correlation IDs |
-| FCM project ID | Hardcoded | `FCM_PROJECT_ID` environment variable |
-| MES proxy | Raw `https.request` | Proper HTTP client with timeout, retry, circuit breaker |
-| Notifications | Fire-and-forget | Retry with backoff, dead letter persistence |
-| Logging | `console.log/error` | Structured JSON logging with correlation IDs |
-| Shutdown | None | Graceful shutdown with session cleanup |
-| Socket.IO scaling | Single-pod only | Redis adapter for multi-pod broadcasting |
+| Area               | POC Behavior                    | Production Enhancement                                  |
+| ------------------ | ------------------------------- | ------------------------------------------------------- |
+| CORS               | Allow all origins (`*`)         | Allowlisted origins via `CORS_ORIGINS` env var          |
+| Station state      | In-memory `Map`                 | Redis-backed with TTL and multi-pod support             |
+| Error reports      | Console.log only                | Persisted to `ErrorReports` database table              |
+| WebSocket events   | Undocumented contracts          | Zod-validated schemas for all events                    |
+| Request validation | Manual/inconsistent             | Zod schemas on all REST endpoints                       |
+| Error handling     | `res.status(500).json({error})` | Typed errors, centralized handler, correlation IDs      |
+| FCM project ID     | Hardcoded                       | `FCM_PROJECT_ID` environment variable                   |
+| MES proxy          | Raw `https.request`             | Proper HTTP client with timeout, retry, circuit breaker |
+| Notifications      | Fire-and-forget                 | Retry with backoff, dead letter persistence             |
+| Logging            | `console.log/error`             | Structured JSON logging with correlation IDs            |
+| Shutdown           | None                            | Graceful shutdown with session cleanup                  |
+| Socket.IO scaling  | Single-pod only                 | Redis adapter for multi-pod broadcasting                |

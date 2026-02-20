@@ -1,24 +1,14 @@
 {
   "trackId": "track-qa",
   "discipline": "qa",
-  "tasks": [
-    "task-036",
-    "task-037"
-  ],
+  "tasks": ["task-036", "task-037"],
   "context": {
     "targetStack": "vitest, testcontainers-node (PostgreSQL 16, Redis), supertest, Playwright (chromium), k6",
-    "services": [
-      "svc-test-automation"
-    ],
+    "services": ["svc-test-automation"],
     "sharedPatterns": "Integration tests (task-036) use testcontainers-node to spin up real PostgreSQL 16 and Redis containers — no mocks at the infrastructure level. Seed data includes 2 users (packer1, supervisor1) before tests run. Tests clean up containers reliably after each suite. E2E tests (task-037) use playwright.config.js with webServer config to start the application server against a real (test) environment. Stub external services (Azure, Firebase) via page.evaluate() or Playwright network interception — never depend on live cloud credentials in E2E. Both test suites are independent of each other and can run in parallel. All 7 integration scenarios and all 5 E2E scenarios must pass in CI. Integration suite must complete in under 120 seconds; E2E suite under 5 minutes. npm test at the monorepo root runs both unit and integration tests. screenshots and videos captured on E2E failure/retry.",
     "fileOwnershipMap": {
-      "task-036": [
-        "tests/integration/"
-      ],
-      "task-037": [
-        "tests/e2e/",
-        "playwright.config.js"
-      ]
+      "task-036": ["tests/integration/"],
+      "task-037": ["tests/e2e/", "playwright.config.js"]
     }
   }
 }

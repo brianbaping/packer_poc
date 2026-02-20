@@ -12,7 +12,7 @@ export function validateBarcode(barcode) {
   if (!barcode || barcode.trim() === '') {
     return { valid: false, error: 'Barcode cannot be empty' };
   }
-  if (/[^a-zA-Z0-9|\-]/.test(barcode)) {
+  if (/[^a-zA-Z0-9|-]/.test(barcode)) {
     return {
       valid: false,
       error: 'Barcode can only contain letters, numbers, pipes (|), and dashes (-)',

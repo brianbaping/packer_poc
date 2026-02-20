@@ -64,10 +64,7 @@ class HealthService {
    * @returns {Promise<{healthy: boolean, checks: Object, uptime: number}>}
    */
   async getStatus() {
-    const [dbCheck, redisCheck] = await Promise.all([
-      this.checkDatabase(),
-      this.checkRedis(),
-    ]);
+    const [dbCheck, redisCheck] = await Promise.all([this.checkDatabase(), this.checkRedis()]);
 
     const serviceAccounts = this.checkServiceAccounts();
     const uptime = Math.floor((Date.now() - this._startTime) / 1000);

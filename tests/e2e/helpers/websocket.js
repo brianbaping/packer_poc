@@ -43,9 +43,7 @@ export async function emitSocketEvent(page, event, data) {
       // The app's WebSocket provider likely stores the socket
       // on window.__socket or similar for testing
       const socket =
-        window.__socket ||
-        window.__io ||
-        document.querySelector('[data-socket]')?.__socket;
+        window.__socket || window.__io || document.querySelector('[data-socket]')?.__socket;
       if (socket && socket.connected) {
         socket.emit(eventName, eventData);
       } else {
@@ -73,9 +71,7 @@ export async function waitForSocketEvent(page, event, timeout = 5000) {
           timeoutMs
         );
         const socket =
-          window.__socket ||
-          window.__io ||
-          document.querySelector('[data-socket]')?.__socket;
+          window.__socket || window.__io || document.querySelector('[data-socket]')?.__socket;
         if (!socket) {
           clearTimeout(timer);
           reject(new Error('Socket.IO client not found'));

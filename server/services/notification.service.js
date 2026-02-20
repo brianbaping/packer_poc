@@ -92,7 +92,9 @@ class NotificationService {
         lastError.statusCode = response.status;
 
         // Only retry on 5xx
-        if (response.status < 500) break;
+        if (response.status < 500) {
+          break;
+        }
       } catch (err) {
         lastError = err;
       }

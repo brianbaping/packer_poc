@@ -12,7 +12,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { SUPERVISOR_USER, URLS, API } from './fixtures/test-data.js';
+import { SUPERVISOR_USER, URLS, API as _API } from './fixtures/test-data.js';
 import { loginViaUI, stubExternalServices } from './helpers/auth.js';
 import { waitForWebSocketConnection } from './helpers/websocket.js';
 
@@ -49,7 +49,11 @@ test.describe('Supervisor Login and Dashboard', () => {
 
     let dashboardFound = false;
     for (const selector of dashboardSelectors) {
-      const visible = await page.locator(selector).first().isVisible().catch(() => false);
+      const visible = await page
+        .locator(selector)
+        .first()
+        .isVisible()
+        .catch(() => false);
       if (visible) {
         dashboardFound = true;
         break;
@@ -91,7 +95,11 @@ test.describe('Supervisor Login and Dashboard', () => {
 
     let gridFound = false;
     for (const selector of stationGridSelectors) {
-      const visible = await page.locator(selector).first().isVisible().catch(() => false);
+      const visible = await page
+        .locator(selector)
+        .first()
+        .isVisible()
+        .catch(() => false);
       if (visible) {
         gridFound = true;
         break;
@@ -139,7 +147,11 @@ test.describe('Supervisor Login and Dashboard', () => {
 
     let controlFound = false;
     for (const selector of supervisorControls) {
-      const visible = await page.locator(selector).first().isVisible().catch(() => false);
+      const visible = await page
+        .locator(selector)
+        .first()
+        .isVisible()
+        .catch(() => false);
       if (visible) {
         controlFound = true;
         break;
@@ -165,30 +177,30 @@ test.describe('Supervisor Login and Dashboard', () => {
     await waitForWebSocketConnection(page);
 
     // Set up a listener for WebSocket messages in the browser context
-    const receivedUpdate = await page.evaluate(() => {
-      return new Promise((resolve) => {
-        // Check if the socket is accessible
-        const socket =
-          window.__socket ||
-          window.__io ||
-          document.querySelector('[data-socket]')?.__socket;
+    const receivedUpdate = await page
+      .evaluate(() => {
+        return new Promise((resolve) => {
+          // Check if the socket is accessible
+          const socket =
+            window.__socket || window.__io || document.querySelector('[data-socket]')?.__socket;
 
-        if (!socket) {
-          resolve(false);
-          return;
-        }
+          if (!socket) {
+            resolve(false);
+            return;
+          }
 
-        // Listen for any station update event
-        const timeout = setTimeout(() => resolve(false), 5000);
-        socket.on('all-stations', () => {
-          clearTimeout(timeout);
-          resolve(true);
+          // Listen for any station update event
+          const timeout = setTimeout(() => resolve(false), 5000);
+          socket.on('all-stations', () => {
+            clearTimeout(timeout);
+            resolve(true);
+          });
+
+          // Request all stations to trigger a response
+          socket.emit('get-all-stations');
         });
-
-        // Request all stations to trigger a response
-        socket.emit('get-all-stations');
-      });
-    }).catch(() => false);
+      })
+      .catch(() => false);
 
     // The response depends on whether any packers are connected
     // We just verify the WebSocket communication works

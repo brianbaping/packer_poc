@@ -2,14 +2,7 @@
  * useSupervisorSession — Supervisor login/logout via AuthContext + WebSocket.
  */
 import { useCallback } from 'react';
-import {
-  useAuth,
-  useWebSocket,
-  useToast,
-  REGISTER_STATION,
-  SUPERVISOR_MESSAGE,
-  CLEAR_HELP,
-} from '@packing/shared';
+import { useAuth, useWebSocket, useToast, SUPERVISOR_MESSAGE, CLEAR_HELP } from '@packing/shared';
 
 export function useSupervisorSession() {
   const auth = useAuth();
@@ -18,7 +11,9 @@ export function useSupervisorSession() {
 
   const sendMessage = useCallback(
     (targetUsername, message) => {
-      if (!targetUsername || !message.trim()) return false;
+      if (!targetUsername || !message.trim()) {
+        return false;
+      }
       ws.emit(SUPERVISOR_MESSAGE, {
         targetUsername,
         message,
@@ -26,14 +21,14 @@ export function useSupervisorSession() {
       toast.success(`Message sent to ${targetUsername}`);
       return true;
     },
-    [ws, toast],
+    [ws, toast]
   );
 
   const clearHelp = useCallback(
     (stationId) => {
       ws.emit(CLEAR_HELP, { stationId });
     },
-    [ws],
+    [ws]
   );
 
   const logout = useCallback(async () => {

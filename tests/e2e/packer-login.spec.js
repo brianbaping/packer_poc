@@ -39,11 +39,13 @@ test.describe('Packer Login and Session', () => {
 
     // Wait for navigation away from login
     // The dashboard should display the packer's workstation interface
-    await page.waitForURL((url) => !url.pathname.includes('login'), {
-      timeout: 15000,
-    }).catch(() => {
-      // Some SPAs stay on the same URL but change view
-    });
+    await page
+      .waitForURL((url) => !url.pathname.includes('login'), {
+        timeout: 15000,
+      })
+      .catch(() => {
+        // Some SPAs stay on the same URL but change view
+      });
 
     // Verify the dashboard loaded — look for common dashboard elements
     const dashboardVisible = await page
@@ -70,9 +72,11 @@ test.describe('Packer Login and Session', () => {
     const usernameDisplay = page.locator(
       `text=${PACKER_USER.displayName}, text=${PACKER_USER.username}`
     );
-    await expect(usernameDisplay.first()).toBeVisible({ timeout: 5000 }).catch(() => {
-      // Acceptable if the name is not explicitly shown in the UI
-    });
+    await expect(usernameDisplay.first())
+      .toBeVisible({ timeout: 5000 })
+      .catch(() => {
+        // Acceptable if the name is not explicitly shown in the UI
+      });
   });
 
   test('should display an error on invalid credentials', async ({ page }) => {
@@ -152,7 +156,7 @@ test.describe('Packer Login and Session', () => {
     await page.waitForTimeout(2000);
 
     // Check if we are still on the dashboard or if login form reappears
-    const loginFormVisible = await page
+    const _loginFormVisible = await page
       .locator('input[type="password"]')
       .first()
       .isVisible()

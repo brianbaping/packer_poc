@@ -2,7 +2,6 @@
  * Tests for AuthContext
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { AuthProvider, useAuth } from '../src/contexts/AuthContext.jsx';
 
@@ -25,7 +24,9 @@ function TestConsumer() {
     <div>
       <span data-testid="is-authenticated">{String(auth.isAuthenticated)}</span>
       <span data-testid="loading">{String(auth.loading)}</span>
-      <button onClick={() => auth.logout()} data-testid="logout-btn">Logout</button>
+      <button onClick={() => auth.logout()} data-testid="logout-btn">
+        Logout
+      </button>
     </div>
   );
 }
@@ -40,7 +41,7 @@ describe('AuthContext', () => {
       render(
         <AuthProvider>
           <TestConsumer />
-        </AuthProvider>,
+        </AuthProvider>
       );
     });
 
@@ -62,12 +63,11 @@ describe('AuthContext', () => {
   it('should clear tokens on logout', async () => {
     const { logout } = await import('../src/api/auth.js');
 
-    let component;
     await act(async () => {
-      component = render(
+      render(
         <AuthProvider>
           <TestConsumer />
-        </AuthProvider>,
+        </AuthProvider>
       );
     });
 

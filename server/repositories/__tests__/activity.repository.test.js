@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const { ActivityRepository } = require('../activity.repository');
 
 describe('ActivityRepository', () => {
@@ -212,7 +209,12 @@ describe('ActivityRepository', () => {
     it('should return status logs ordered by logged_at ASC', async () => {
       const logs = [
         { ...sampleStatusLog, status: 'active', logged_at: '2026-02-20T08:00:00Z' },
-        { ...sampleStatusLog, id: 'sl-002', status: 'maintenance', logged_at: '2026-02-20T10:00:00Z' },
+        {
+          ...sampleStatusLog,
+          id: 'sl-002',
+          status: 'maintenance',
+          logged_at: '2026-02-20T10:00:00Z',
+        },
       ];
       mockDb.query.mockResolvedValue({ rows: logs });
 
@@ -229,7 +231,7 @@ describe('ActivityRepository', () => {
       mockDb.query.mockResolvedValue({ rows: [] });
 
       const beforeDate = new Date('2026-02-01');
-      const dropped = await repo.deleteOldPartitions('packer.api_logs', beforeDate);
+      const _dropped = await repo.deleteOldPartitions('packer.api_logs', beforeDate);
 
       // Should have called DROP TABLE IF EXISTS for partitions
       const calls = mockDb.query.mock.calls;

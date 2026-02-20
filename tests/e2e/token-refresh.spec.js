@@ -75,9 +75,7 @@ test.describe('Token Refresh', () => {
     await page.evaluate(async () => {
       try {
         // Make a fetch call to a protected endpoint
-        const token =
-          localStorage.getItem('accessToken') ||
-          sessionStorage.getItem('accessToken');
+        const token = localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken');
         await fetch('/health/ready', {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -90,7 +88,7 @@ test.describe('Token Refresh', () => {
     await page.waitForTimeout(3000);
 
     // Verify that the user is NOT logged out
-    const loginFormVisible = await page
+    const _loginFormVisible = await page
       .locator('input[type="password"]')
       .first()
       .isVisible()
@@ -99,7 +97,7 @@ test.describe('Token Refresh', () => {
     // The app should either:
     // a) Have auto-refreshed and stayed on the dashboard, OR
     // b) Show the dashboard content (token was refreshed transparently)
-    const dashboardContent = await page
+    const _dashboardContent = await page
       .locator(
         '[data-testid="dashboard"], [data-testid="packer-dashboard"], .dashboard, .packer-dashboard'
       )
@@ -199,9 +197,7 @@ test.describe('Token Refresh', () => {
     expect(loginVisible).toBeTruthy();
   });
 
-  test('should not interrupt the user experience during token refresh', async ({
-    page,
-  }) => {
+  test('should not interrupt the user experience during token refresh', async ({ page }) => {
     // This test verifies there is no visible flicker or interruption
 
     // Track network requests

@@ -13,7 +13,6 @@ import {
   CLEAR_HELP,
   MAINTENANCE,
   OUT_OF_WORK,
-  SUPERVISOR_MESSAGE,
   MESSAGE_RECEIVED,
 } from '@packing/shared';
 
@@ -66,7 +65,16 @@ export function usePackerSession() {
         itemsPerMinute: 0,
       });
     }
-  }, [connected, isRegistered, stationId, sessionItemsPacked, sessionBoxesPacked, isMaintenance, isOutOfWork, emit]);
+  }, [
+    connected,
+    isRegistered,
+    stationId,
+    sessionItemsPacked,
+    sessionBoxesPacked,
+    isMaintenance,
+    isOutOfWork,
+    emit,
+  ]);
 
   // Emit maintenance changes
   const toggleMaintenance = useCallback(
@@ -76,7 +84,7 @@ export function usePackerSession() {
         emit(MAINTENANCE, { stationId, active });
       }
     },
-    [connected, stationId, emit],
+    [connected, stationId, emit]
   );
 
   // Emit out-of-work changes
@@ -87,7 +95,7 @@ export function usePackerSession() {
         emit(OUT_OF_WORK, { stationId, active });
       }
     },
-    [connected, stationId, emit],
+    [connected, stationId, emit]
   );
 
   // Request help
@@ -98,7 +106,7 @@ export function usePackerSession() {
         toast.info('Help request sent');
       }
     },
-    [connected, stationId, emit, toast],
+    [connected, stationId, emit, toast]
   );
 
   // Clear help
@@ -109,12 +117,9 @@ export function usePackerSession() {
   }, [connected, stationId, emit]);
 
   // Acknowledge message
-  const acknowledgeMessage = useCallback(
-    (index) => {
-      setMessages((prev) => prev.filter((_, i) => i !== index));
-    },
-    [],
-  );
+  const acknowledgeMessage = useCallback((index) => {
+    setMessages((prev) => prev.filter((_, i) => i !== index));
+  }, []);
 
   // Logout
   const logout = useCallback(async () => {

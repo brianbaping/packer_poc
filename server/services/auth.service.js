@@ -17,7 +17,7 @@ const log = createChildLogger({ module: 'auth' });
 
 const BCRYPT_COST = 12;
 const ACCESS_TOKEN_TTL = '15m';
-const REFRESH_TOKEN_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
+const _REFRESH_TOKEN_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 const REFRESH_TOKEN_TTL_SECONDS = 8 * 60 * 60;
 
 class AuthService {
@@ -184,7 +184,9 @@ class AuthService {
   async logout(refreshToken, accessToken) {
     try {
       if (refreshToken) {
-        const decoded = jwt.verify(refreshToken, this._jwtRefreshSecret, { ignoreExpiration: true });
+        const decoded = jwt.verify(refreshToken, this._jwtRefreshSecret, {
+          ignoreExpiration: true,
+        });
         // Delete all refresh tokens for this user
         const result = await this._db.query(
           'SELECT id, token_hash FROM packer.refresh_tokens WHERE user_id = $1',
@@ -211,7 +213,9 @@ class AuthService {
           const decoded = jwt.verify(accessToken, this._jwtSecret, { ignoreExpiration: true });
           if (decoded.jti) {
             // TTL = remaining access token lifetime (max 15 min)
-            const ttl = decoded.exp ? Math.max(decoded.exp - Math.floor(Date.now() / 1000), 0) : 900;
+            const ttl = decoded.exp
+              ? Math.max(decoded.exp - Math.floor(Date.now() / 1000), 0)
+              : 900;
             await this._redis.set(`denylist:${decoded.jti}`, '1', ttl > 0 ? ttl : 900);
           }
         } catch {

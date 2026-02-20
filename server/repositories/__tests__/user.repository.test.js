@@ -1,6 +1,3 @@
-'use strict';
-
-const { describe, it, expect, vi, beforeEach } = require('vitest');
 const { UserRepository } = require('../user.repository');
 
 describe('UserRepository', () => {
@@ -43,10 +40,9 @@ describe('UserRepository', () => {
       const result = await repo.findById('u-001');
 
       expect(result).toEqual(sampleUser);
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('WHERE id = $1'),
-        ['u-001']
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('WHERE id = $1'), [
+        'u-001',
+      ]);
     });
 
     it('should return user from cache on cache hit', async () => {
@@ -63,11 +59,7 @@ describe('UserRepository', () => {
 
       await repo.findById('u-001');
 
-      expect(mockRedis.set).toHaveBeenCalledWith(
-        'user:u-001',
-        JSON.stringify(sampleUser),
-        300
-      );
+      expect(mockRedis.set).toHaveBeenCalledWith('user:u-001', JSON.stringify(sampleUser), 300);
     });
 
     it('should return null when user not found', async () => {
@@ -86,10 +78,9 @@ describe('UserRepository', () => {
       const result = await repo.findByUsername('packer1');
 
       expect(result).toEqual(sampleUser);
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('WHERE username = $1'),
-        ['packer1']
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('WHERE username = $1'), [
+        'packer1',
+      ]);
     });
 
     it('should hit Redis cache on second call', async () => {
@@ -146,10 +137,9 @@ describe('UserRepository', () => {
 
       await repo.findAll({ role: 'packer' });
 
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('$1 = ANY(roles)'),
-        ['packer']
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('$1 = ANY(roles)'), [
+        'packer',
+      ]);
     });
 
     it('should filter by isActive', async () => {
@@ -157,10 +147,7 @@ describe('UserRepository', () => {
 
       await repo.findAll({ isActive: true });
 
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('is_active = $1'),
-        [true]
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('is_active = $1'), [true]);
     });
 
     it('should combine multiple filters', async () => {
@@ -188,10 +175,13 @@ describe('UserRepository', () => {
       });
 
       expect(result).toEqual(sampleUser);
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('INSERT INTO'),
-        ['packer1', '$2b$12$hash', 'Packer One', 'WS-01', ['packer']]
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO'), [
+        'packer1',
+        '$2b$12$hash',
+        'Packer One',
+        'WS-01',
+        ['packer'],
+      ]);
     });
 
     it('should invalidate cache on create', async () => {

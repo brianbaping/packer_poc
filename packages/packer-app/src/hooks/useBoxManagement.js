@@ -24,7 +24,7 @@ function boxReducer(state, action) {
       const { item, getItemKey } = action.payload;
       const itemKey = getItemKey ? getItemKey(item) : item.itemKey || item.line;
       const existingIdx = state.currentBox.findIndex(
-        (b) => (getItemKey ? getItemKey(b) : b.itemKey || b.line) === itemKey,
+        (b) => (getItemKey ? getItemKey(b) : b.itemKey || b.line) === itemKey
       );
 
       if (existingIdx >= 0) {
@@ -32,17 +32,14 @@ function boxReducer(state, action) {
         const updated = state.currentBox.map((b, i) =>
           i === existingIdx
             ? { ...b, packedQuantity: (b.packedQuantity || 0) + (item.packedQuantity || 1) }
-            : b,
+            : b
         );
         return { ...state, currentBox: updated };
       }
 
       return {
         ...state,
-        currentBox: [
-          ...state.currentBox,
-          { ...item, packedAt: new Date().toISOString() },
-        ],
+        currentBox: [...state.currentBox, { ...item, packedAt: new Date().toISOString() }],
       };
     }
 
@@ -55,7 +52,9 @@ function boxReducer(state, action) {
 
     case 'CLOSE_BOX': {
       const { packageId, packagingCode, username } = action.payload;
-      if (state.currentBox.length === 0) return state;
+      if (state.currentBox.length === 0) {
+        return state;
+      }
 
       const closedBox = {
         boxId: state.nextBoxId,

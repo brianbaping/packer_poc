@@ -3,20 +3,29 @@
  */
 import { useState, useCallback } from 'react';
 
-export function useItemScanning({ items, setItems, addItemToBox, setSessionItemsPacked, getItemKey, toast }) {
+export function useItemScanning({
+  items,
+  setItems,
+  addItemToBox,
+  setSessionItemsPacked,
+  getItemKey,
+  toast,
+}) {
   const [scanInput, setScanInput] = useState('');
   const [detectedType, setDetectedType] = useState({ type: '', status: '' });
 
   const handleItemScan = useCallback(
     (scannedValue) => {
-      if (!scannedValue.trim()) return;
+      if (!scannedValue.trim()) {
+        return;
+      }
 
       // Find matching item by UPC, serial, or item number
       const item = items.find(
         (i) =>
           i.upcNumber === scannedValue ||
           i.serialNumber === scannedValue ||
-          i.itemNumber === scannedValue,
+          i.itemNumber === scannedValue
       );
 
       if (!item) {
@@ -44,21 +53,23 @@ export function useItemScanning({ items, setItems, addItemToBox, setSessionItems
       // Update items list
       const newPacked = (item.packedQuantity || 0) + quantityToPack;
       if (newPacked >= item.orderQuantity) {
-        setItems(items.filter((i) => (getItemKey ? getItemKey(i) : i.itemKey || i.line) !== itemKey));
+        setItems(
+          items.filter((i) => (getItemKey ? getItemKey(i) : i.itemKey || i.line) !== itemKey)
+        );
       } else {
         setItems(
           items.map((i) =>
             (getItemKey ? getItemKey(i) : i.itemKey || i.line) === itemKey
               ? { ...i, packedQuantity: newPacked }
-              : i,
-          ),
+              : i
+          )
         );
       }
 
       setDetectedType({ type: 'Item Added', status: 'success' });
       setScanInput('');
     },
-    [items, setItems, addItemToBox, setSessionItemsPacked, getItemKey, toast],
+    [items, setItems, addItemToBox, setSessionItemsPacked, getItemKey, toast]
   );
 
   return {

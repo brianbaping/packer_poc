@@ -25,7 +25,7 @@ async function start() {
   // ---------------------------------------------------------------
   // 2. Observability (must be early — many services depend on logger)
   // ---------------------------------------------------------------
-  const { logger, createChildLogger } = require('./observability/logger');
+  const { logger: _logger, createChildLogger } = require('./observability/logger');
   const { initTracing, shutdownTracing } = require('./observability/tracing');
   const { metricsHandler } = require('./observability/metrics');
 
@@ -72,7 +72,10 @@ async function start() {
     log.info('Database initialized');
   } catch {
     log.warn('DatabaseService not available — running without database');
-    db = { query: async () => ({ rows: [] }), healthCheck: async () => ({ healthy: false, latencyMs: 0 }) };
+    db = {
+      query: async () => ({ rows: [] }),
+      healthCheck: async () => ({ healthy: false, latencyMs: 0 }),
+    };
   }
 
   // ---------------------------------------------------------------
@@ -89,7 +92,13 @@ async function start() {
     log.info('Redis initialized');
   } catch {
     log.warn('RedisService not available — using in-memory fallback');
-    redis = { isInMemoryMode: true, get: async () => null, set: async () => {}, del: async () => {}, healthCheck: async () => ({ healthy: false, latencyMs: 0 }) };
+    redis = {
+      isInMemoryMode: true,
+      get: async () => null,
+      set: async () => {},
+      del: async () => {},
+      healthCheck: async () => ({ healthy: false, latencyMs: 0 }),
+    };
   }
 
   // ---------------------------------------------------------------
@@ -97,24 +106,32 @@ async function start() {
   // ---------------------------------------------------------------
   let userRepo, sessionRepo, activityRepo, snapshotRepo;
   try {
-    const UserRepository = require('./repositories/user.repository');
+    const { UserRepository } = require('./repositories/user.repository');
     userRepo = new UserRepository(db, redis);
-  } catch { userRepo = createStubRepo('UserRepository'); }
+  } catch {
+    userRepo = createStubRepo('UserRepository');
+  }
 
   try {
-    const SessionRepository = require('./repositories/session.repository');
+    const { SessionRepository } = require('./repositories/session.repository');
     sessionRepo = new SessionRepository(db);
-  } catch { sessionRepo = createStubRepo('SessionRepository'); }
+  } catch {
+    sessionRepo = createStubRepo('SessionRepository');
+  }
 
   try {
-    const ActivityRepository = require('./repositories/activity.repository');
+    const { ActivityRepository } = require('./repositories/activity.repository');
     activityRepo = new ActivityRepository(db);
-  } catch { activityRepo = createStubRepo('ActivityRepository'); }
+  } catch {
+    activityRepo = createStubRepo('ActivityRepository');
+  }
 
   try {
-    const SnapshotRepository = require('./repositories/snapshot.repository');
+    const { SnapshotRepository } = require('./repositories/snapshot.repository');
     snapshotRepo = new SnapshotRepository(db);
-  } catch { snapshotRepo = createStubRepo('SnapshotRepository'); }
+  } catch {
+    snapshotRepo = createStubRepo('SnapshotRepository');
+  }
 
   // ---------------------------------------------------------------
   // 7. Services (in dependency order)
@@ -154,7 +171,12 @@ async function start() {
   const timeTrackingService = new TimeTrackingService();
 
   const SessionService = require('./services/session.service');
-  const sessionService = new SessionService(sessionRepo, activityRepo, snapshotRepo, timeTrackingService);
+  const sessionService = new SessionService(
+    sessionRepo,
+    activityRepo,
+    snapshotRepo,
+    timeTrackingService
+  );
 
   const StationStateService = require('./services/station-state.service');
   const stationStateService = new StationStateService(redis);
@@ -196,7 +218,10 @@ async function start() {
   // 9. Register routes
   // ---------------------------------------------------------------
   const createAuthRoutes = require('./routes/auth.routes');
-  app.use('/auth', createAuthRoutes({ authService, auditService, authLimiter, tokenRefreshLimiter }));
+  app.use(
+    '/auth',
+    createAuthRoutes({ authService, auditService, authLimiter, tokenRefreshLimiter })
+  );
 
   const createHealthRoutes = require('./routes/health.routes');
   app.use('/health', createHealthRoutes(healthService));
@@ -206,11 +231,17 @@ async function start() {
 
   // Error reporting (no auth)
   const createErrorReportRoutes = require('./routes/error-report.routes');
-  app.use('/report-issue', createErrorReportRoutes({ db, notificationService, errorReportingLimiter }));
+  app.use(
+    '/report-issue',
+    createErrorReportRoutes({ db, notificationService, errorReportingLimiter })
+  );
 
   // Protected API routes
   const createUserRoutes = require('./routes/users.routes');
-  app.use('/api/users', createUserRoutes({ userRepo, auditService, authenticate, userCreationLimiter }));
+  app.use(
+    '/api/users',
+    createUserRoutes({ userRepo, auditService, authenticate, userCreationLimiter })
+  );
 
   const createReportsRoutes = require('./routes/reports.routes');
   app.use('/api/reports', createReportsRoutes({ sessionRepo, userRepo, authenticate }));
@@ -254,7 +285,10 @@ async function start() {
   }
 
   // WebSocket auth middleware
-  const { createWebSocketAuthMiddleware, createEventAuthMiddleware } = require('./middleware/websocket-auth.middleware');
+  const {
+    createWebSocketAuthMiddleware,
+    createEventAuthMiddleware,
+  } = require('./middleware/websocket-auth.middleware');
   io.use(createWebSocketAuthMiddleware(authService, auditService));
 
   // Socket handlers
@@ -273,7 +307,7 @@ async function start() {
 
   // Data retention scheduling (optional)
   try {
-    const RetentionService = require('./services/retention.service');
+    const { RetentionService } = require('./services/retention.service');
     const retentionService = new RetentionService(activityRepo, snapshotRepo, db);
     retentionService.schedule();
     log.info('Data retention scheduled');
@@ -303,12 +337,20 @@ async function start() {
 
     // Close DB and Redis
     try {
-      if (db && typeof db.shutdown === 'function') await db.shutdown();
-    } catch { /* ignore */ }
+      if (db && typeof db.shutdown === 'function') {
+        await db.shutdown();
+      }
+    } catch {
+      /* ignore */
+    }
 
     try {
-      if (redis && typeof redis.shutdown === 'function') await redis.shutdown();
-    } catch { /* ignore */ }
+      if (redis && typeof redis.shutdown === 'function') {
+        await redis.shutdown();
+      }
+    } catch {
+      /* ignore */
+    }
 
     await shutdownTracing();
 
@@ -331,7 +373,9 @@ function createStubRepo(name) {
       if (typeof prop === 'string') {
         return async () => {
           const { createChildLogger } = require('./observability/logger');
-          createChildLogger({ module: 'stub' }).warn(`${name}.${prop}() called but ${name} not available`);
+          createChildLogger({ module: 'stub' }).warn(
+            `${name}.${prop}() called but ${name} not available`
+          );
           return prop.startsWith('find') ? [] : null;
         };
       }
@@ -342,6 +386,7 @@ function createStubRepo(name) {
 
 // Start the server
 start().catch((err) => {
+  // eslint-disable-next-line no-console
   console.error('Fatal startup error:', err);
   process.exit(1);
 });

@@ -30,11 +30,14 @@ describe('loggedFetch', () => {
 
     await loggedFetch('/api/test');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/test', expect.objectContaining({
-      headers: expect.objectContaining({
-        Authorization: 'Bearer test-token',
-      }),
-    }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/test',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer test-token',
+        }),
+      })
+    );
   });
 
   it('should retry on 503 status', async () => {
