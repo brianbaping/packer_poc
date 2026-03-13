@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: packer_poc
+  description: "Packer POC built hands free with the Proteus-Forge CLI"
+  annotations:
+    github.com/project-slug: brianbaping/packer_poc
+spec:
+  type: service
+  lifecycle: experimental
+  owner: user:default/brianbaping
